@@ -3,12 +3,12 @@ use axum::{
     extract::{Path, State},
     http::StatusCode,
     response::IntoResponse,
-    routing::{get, patch, post},
+    routing::{delete, get, patch, post},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{
-    db::{self},
+    db::{self, product::Product},
     error::AppError,
     middleware::auth::AuthUser,
     routes::product::{get_product_by_barcode, get_products},
@@ -39,12 +39,19 @@ pub struct UpdateProductRequest {
     pub stock: Option<i32>,
 }
 
+#[derive(Serialize)]
+struct DeleteProductResponse {
+    #[serde(rename = "deletedProduct")]
+    deleted_product: Product,
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(get_products))
         .route("/", post(create_product))
         .route("/{barcode}", get(get_product_by_barcode))
         .route("/{barcode}", patch(update_product))
+        .route("/{barcode}", delete(delete_product))
 }
 
 async fn create_product(
@@ -111,6 +118,33 @@ async fn update_product(
                 product
             );
             (StatusCode::OK, Json(product)).into_response()
+        }
+        Err(e) => e.into_response(),
+    }
+}
+
+async fn delete_product(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+    Path(barcode): Path<String>,
+) -> impl IntoResponse {
+    match db::product::delete_product(&barcode, &state.database).await {
+        Ok(Some(product)) => {
+            tracing::info!(
+                "User with id {} deleted product {:?} as admin",
+                auth.user_id,
+                product
+            );
+            (
+                StatusCode::OK,
+                Json(DeleteProductResponse {
+                    deleted_product: product,
+                }),
+            )
+                .into_response()
+        }
+        Ok(None) => {
+            AppError::NotFound(format!("No product with barcode {} found", barcode)).into_response()
         }
         Err(e) => e.into_response(),
     }
