@@ -600,7 +600,7 @@ pub async fn delete_product(barcode: &str, db: &DatabaseConnection) -> Result<Pr
 
 pub async fn buy_in(
     barcode: &str,
-    count: i32,
+    stock: i32,
     user_id: i32,
     db: &DatabaseConnection,
 ) -> Result<i32> {
@@ -618,10 +618,10 @@ pub async fn buy_in(
             ))
         })?;
 
-    let new_stock = price.count + count;
+    let new_stock = price.count + stock;
     let price_id = price.priceid;
     let product_id = price.itemid;
-    
+
     let mut active_price: price::ActiveModel = price.into();
     active_price.count = Set(new_stock);
     active_price.update(&trx).await?;

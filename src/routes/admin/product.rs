@@ -58,13 +58,13 @@ struct DeleteProductResponse {
     deleted_product: Product,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct BuyInRequest {
     #[serde(rename = "sellPrice")]
     sell_price: i32,
     #[serde(rename = "buyPrice")]
     buy_price: i32,
-    count: i32,
+    stock: i32,
 }
 
 pub fn routes() -> Router<AppState> {
@@ -74,7 +74,7 @@ pub fn routes() -> Router<AppState> {
         .route("/{barcode}", get(get_product_by_barcode))
         .route("/{barcode}", patch(update_product))
         .route("/{barcode}", delete(delete_product))
-        .route("/{barcode}/buyIn", delete(delete_product))
+        .route("/{barcode}/buyIn", post(product_buy_in))
 }
 
 async fn create_product(
@@ -152,7 +152,7 @@ async fn delete_product(
     Path(barcode): Path<String>,
 ) -> impl IntoResponse {
     match db::product::delete_product(&barcode, &state.database).await {
-        Ok(Some(product)) => {
+        Ok(product) => {
             tracing::info!(
                 "User with id {} deleted product {:?} as admin",
                 auth.user_id,
@@ -166,8 +166,48 @@ async fn delete_product(
             )
                 .into_response()
         }
-        Ok(None) => {
+        Err(_e) => {
             AppError::NotFound(format!("No product with barcode {} found", barcode)).into_response()
+        }
+    }
+}
+
+async fn product_buy_in(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+    Path(barcode): Path<String>,
+    body: Json<BuyInRequest>,
+) -> impl IntoResponse {
+    let stock = match db::product::buy_in(&barcode, body.stock, auth.user_id, &state.database).await
+    {
+        Ok(stock) => stock,
+        Err(e) => {
+            return e.into_response();
+        }
+    };
+
+    tracing::info!(
+        "User whit id {} bought in {} items of product with barcode of {} as admin",
+        auth.user_id,
+        stock,
+        barcode
+    );
+
+    match db::product::update_product(&barcode, body.0.into(), auth.user_id, &state.database).await
+    {
+        Ok(product) => {
+            tracing::info!(
+                "User with id {} modified product data of product {} to {:?} as admin",
+                auth.user_id,
+                product.name,
+                product
+            );
+            Json(BuyInRequest {
+                sell_price: product.sell_price,
+                buy_price: product.buy_price,
+                stock: stock,
+            })
+            .into_response()
         }
         Err(e) => e.into_response(),
     }
