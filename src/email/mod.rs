@@ -5,6 +5,7 @@ use lettre::{
     message::MultiPart,
     transport::smtp::{PoolConfig, response::Response},
 };
+use minijinja::value::Serde;
 use std::{fs, path::Path};
 
 pub async fn send_temp_password(
@@ -50,7 +51,7 @@ fn render_template(template_path: &Path, data: &serde_json::Value) -> Result<Str
 
     let jinja_template = env.get_template("email")?;
 
-    Ok(jinja_template.render(data)?)
+    Ok(jinja_template.render(Serde(data))?)
 }
 
 pub async fn create_smtp_connection(config: &AppConfig) -> AsyncSmtpTransport<Tokio1Executor> {
