@@ -1,11 +1,4 @@
-mod app;
-pub mod config;
-pub mod db;
-pub mod email;
-mod error;
-pub mod middleware;
-mod routes;
-mod state;
+use rv_rust_backend::app;
 
 #[tokio::main]
 async fn main() {
