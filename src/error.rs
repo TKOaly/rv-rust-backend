@@ -20,6 +20,8 @@ pub enum AppError {
     InvalidCredentials(String),
     #[error("Invalid token")]
     InvalidToken,
+    #[error("Invalid reference: {0}")]
+    InvalidReference(String),
     #[error("Identifier taken {0}")]
     IdentifierTaken(String),
     #[error("Bad request")]
@@ -56,6 +58,11 @@ impl IntoResponse for AppError {
                 StatusCode::UNAUTHORIZED,
                 "invalid_token",
                 "Invalid authorization token".to_string(),
+            ),
+            AppError::InvalidReference(msg) => (
+                StatusCode::BAD_REQUEST,
+                "invalid_reference",
+                msg.to_string(),
             ),
             AppError::IdentifierTaken(msg) => {
                 (StatusCode::CONFLICT, "identifier_taken", msg.to_string())

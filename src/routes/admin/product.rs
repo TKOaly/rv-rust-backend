@@ -1,9 +1,5 @@
 use axum::{
-    Extension, Json, Router,
-    extract::{Path, State},
-    http::StatusCode,
-    response::IntoResponse,
-    routing::get,
+    Extension, Json, Router, extract::{Path, State}, http::StatusCode, response::IntoResponse, routing::{get, post},
 };
 use serde::Deserialize;
 
@@ -14,7 +10,6 @@ use crate::{
     routes::product::{get_product_by_barcode, get_products},
     state::AppState,
 };
-
 
 #[derive(Deserialize)]
 pub struct AddProductRequest {
@@ -43,5 +38,39 @@ pub struct UpdateProductRequest {
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(get_products))
+        .route("/", post(create_product))
         .route("/{barcode}", get(get_product_by_barcode))
+}
+
+async fn create_product(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+    body: Json<AddProductRequest>,
+) -> impl IntoResponse {
+    if let Ok(_product) = db::product::find_by_barcode(&body.barcode, &state.database).await {
+        tracing::warn!(
+            "User with id {} failed to create new product, barcode {} was already taken as admin",
+            auth.user_id,
+            body.barcode,
+        );
+        return AppError::IdentifierTaken("Barcode already in use.".to_string()).into_response();
+    }
+
+    if let Err(_e) = db::category::find_category_by_id(body.category_id, &state.database).await {
+        tracing::warn!(
+            "User with id {} tried to create product of unknown category {} as admin",
+            auth.user_id,
+            body.category_id,
+        );
+        return AppError::IdentifierTaken("Referenced category not found.".to_string())
+            .into_response();
+    }
+
+    match db::product::insert_product(body.0, &state.database, auth.user_id).await {
+        Ok(product) => {
+            tracing::info!("User with id {} created new product {:?} as admin", auth.user_id, &product);
+            (StatusCode::CREATED, Json(product)).into_response()
+        }
+        Err(e) => e.into_response(),
+    }
 }

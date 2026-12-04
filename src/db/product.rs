@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc, FixedOffset};
+use chrono::{DateTime, FixedOffset, Utc};
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait,
     FromQueryResult, ModelTrait, QueryFilter, QueryOrder, QuerySelect, QueryTrait,
@@ -31,7 +31,7 @@ struct ProductRow {
     sellprice: i32,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 pub struct Product {
     pub barcode: String,
     pub name: String,
@@ -212,7 +212,7 @@ pub async fn update_product(
     barcode: &str,
     db: &DatabaseConnection,
     product_data: UpdateProductRequest,
-    user_id: i32
+    user_id: i32,
 ) -> Result<Product> {
     let txn = db.begin().await?;
 
