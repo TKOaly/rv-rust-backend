@@ -68,7 +68,7 @@ pub fn validate_token(token: &str, secret: &str) -> Result<Claims> {
 fn extract_bearer_token(headers: &HeaderMap) -> Result<&str> {
     headers
         .get("Authorization")
-        .ok_or(AppError::BadRequest)?
+        .ok_or_else(|| AppError::BadRequest)?
         .to_str()
         .map_err(|_| AppError::BadRequest)?
         .strip_prefix("Bearer ")

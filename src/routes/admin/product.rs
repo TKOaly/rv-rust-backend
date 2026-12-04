@@ -1,5 +1,9 @@
 use axum::{
-    Extension, Json, Router, extract::{Path, State}, http::StatusCode, response::IntoResponse, routing::{get, post},
+    Extension, Json, Router,
+    extract::{Path, State},
+    http::StatusCode,
+    response::IntoResponse,
+    routing::{get, patch, post},
 };
 use serde::Deserialize;
 
@@ -40,6 +44,7 @@ pub fn routes() -> Router<AppState> {
         .route("/", get(get_products))
         .route("/", post(create_product))
         .route("/{barcode}", get(get_product_by_barcode))
+        .route("/{barcode}", patch(update_product))
 }
 
 async fn create_product(
@@ -66,10 +71,46 @@ async fn create_product(
             .into_response();
     }
 
-    match db::product::insert_product(body.0, &state.database, auth.user_id).await {
+    match db::product::insert_product(body.0, auth.user_id, &state.database).await {
         Ok(product) => {
-            tracing::info!("User with id {} created new product {:?} as admin", auth.user_id, &product);
+            tracing::info!(
+                "User with id {} created new product {:?} as admin",
+                auth.user_id,
+                &product
+            );
             (StatusCode::CREATED, Json(product)).into_response()
+        }
+        Err(e) => e.into_response(),
+    }
+}
+
+async fn update_product(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+    Path(barcode): Path<String>,
+    body: Json<UpdateProductRequest>,
+) -> impl IntoResponse {
+    if let Some(category_id) = body.category_id
+        && let Err(_e) = db::category::find_category_by_id(category_id, &state.database).await
+    {
+        tracing::warn!(
+            "User with id {} tried to modify product of unknown category {} as admin",
+            auth.user_id,
+            category_id,
+        );
+        return AppError::IdentifierTaken("Referenced category not found.".to_string())
+            .into_response();
+    }
+
+    match db::product::update_product(&barcode, body.0, auth.user_id, &state.database).await {
+        Ok(product) => {
+            tracing::info!(
+                "User with id {} modified product data of product {} to {:?} as admin",
+                auth.user_id,
+                product.name,
+                product
+            );
+            (StatusCode::OK, Json(product)).into_response()
         }
         Err(e) => e.into_response(),
     }

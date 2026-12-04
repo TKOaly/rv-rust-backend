@@ -137,18 +137,49 @@ pub async fn find_by_barcode(barcode: &str, db: &DatabaseConnection) -> Result<P
         .into_model::<ProductRow>()
         .one(db)
         .await?
-        .ok_or(AppError::Internal(anyhow::format_err!(
-            "Cannot product by barcode {} from database",
-            barcode
-        )))?;
+        .ok_or_else(|| {
+            AppError::Internal(anyhow::format_err!(
+                "Cannot product by barcode {} from database",
+                barcode
+            ))
+        })?;
+
+    Ok(row.into())
+}
+
+pub async fn find_by_id(id: i32, db: &DatabaseConnection) -> Result<Product> {
+    let row = Rvitem::find()
+        .right_join(Price)
+        .left_join(Prodgroup)
+        .column(rvitem::Column::Descr)
+        .column(rvitem::Column::Pgrpid)
+        .column_as(prodgroup::Column::Descr, "pgrdescr")
+        .column(price::Column::Barcode)
+        .column(price::Column::Buyprice)
+        .column(price::Column::Sellprice)
+        .column(price::Column::Count)
+        .filter(
+            Condition::all()
+                .add(rvitem::Column::Itemid.eq(id))
+                .add(price::Column::Endtime.is_null()),
+        )
+        .into_model::<ProductRow>()
+        .one(db)
+        .await?
+        .ok_or_else(|| {
+            AppError::Internal(anyhow::format_err!(
+                "Cannot product by barcode {} from database",
+                id
+            ))
+        })?;
 
     Ok(row.into())
 }
 
 pub async fn insert_product(
     product: AddProductRequest,
-    db: &DatabaseConnection,
     user_id: i32,
+    db: &DatabaseConnection,
 ) -> Result<Product> {
     let txn = db.begin().await?;
     let now = Utc::now().fixed_offset();
@@ -210,9 +241,9 @@ pub async fn insert_product(
 
 pub async fn update_product(
     barcode: &str,
-    db: &DatabaseConnection,
     product_data: UpdateProductRequest,
     user_id: i32,
+    db: &DatabaseConnection,
 ) -> Result<Product> {
     let txn = db.begin().await?;
 

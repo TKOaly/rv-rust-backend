@@ -9,7 +9,7 @@ use crate::{
     error::Result,
 };
 
-#[derive(Serialize, FromQueryResult)]
+#[derive(Debug, Serialize, FromQueryResult)]
 pub struct Category {
     #[serde(rename = "categoryId")]
     pub id: i32,
