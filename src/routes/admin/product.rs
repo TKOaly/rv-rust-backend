@@ -8,7 +8,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    db::{self, product::Product},
+    db::{self, history::PurchaseHistoryProductData, product::Product},
     error::AppError,
     middleware::auth::AuthUser,
     routes::product::{get_product_by_barcode, get_products},
@@ -52,12 +52,6 @@ impl From<BuyInRequest> for UpdateProductRequest {
     }
 }
 
-#[derive(Serialize)]
-struct DeleteProductResponse {
-    #[serde(rename = "deletedProduct")]
-    deleted_product: Product,
-}
-
 #[derive(Deserialize, Serialize)]
 struct BuyInRequest {
     #[serde(rename = "sellPrice")]
@@ -65,6 +59,22 @@ struct BuyInRequest {
     #[serde(rename = "buyPrice")]
     buy_price: i32,
     stock: i32,
+}
+
+#[derive(Serialize)]
+struct DeleteProductResponse {
+    #[serde(rename = "deletedProduct")]
+    deleted_product: Product,
+}
+
+#[derive(Serialize)]
+struct PurchasesResponse {
+    purchases: Vec<PurchaseHistoryProductData>,
+}
+
+#[derive(Serialize)]
+struct PurchaseResponse {
+    purchase: PurchaseHistoryProductData,
 }
 
 pub fn routes() -> Router<AppState> {
@@ -75,6 +85,11 @@ pub fn routes() -> Router<AppState> {
         .route("/{barcode}", patch(update_product))
         .route("/{barcode}", delete(delete_product))
         .route("/{barcode}/buyIn", post(product_buy_in))
+        .route("/{barcode}/purchaseHistory", get(products_purchase_history))
+        .route(
+            "/{barcode}/purchaseHistory/{purchase_id}",
+            get(products_purchase_history),
+        )
 }
 
 async fn create_product(
@@ -208,6 +223,45 @@ async fn product_buy_in(
                 stock: stock,
             })
             .into_response()
+        }
+        Err(e) => e.into_response(),
+    }
+}
+
+async fn products_purchase_history(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+    Path(barcode): Path<String>,
+) -> impl IntoResponse {
+    match db::history::find_purchase_history_by_barcode(&barcode, &state.database).await {
+        Ok(purchases) => {
+            tracing::info!(
+                "User with id {} fetched purchases for product with barcode {}",
+                auth.user_id,
+                barcode
+            );
+            Json(PurchasesResponse { purchases }).into_response()
+        }
+        Err(e) => e.into_response(),
+    }
+}
+
+async fn producta_purchase_history_event(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+    Path(barcode): Path<String>,
+    Path(purchase_id): Path<i32>,
+) -> impl IntoResponse {
+    match db::history::find_purchase_by_barcode_and_id(&barcode, purchase_id, &state.database).await
+    {
+        Ok(purchase) => {
+            tracing::info!(
+                "User with id {} fetched purchase {} for product with barcode {}",
+                auth.user_id,
+                purchase_id,
+                barcode,
+            );
+            Json(PurchaseResponse { purchase }).into_response()
         }
         Err(e) => e.into_response(),
     }

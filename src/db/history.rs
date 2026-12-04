@@ -139,6 +139,51 @@ impl From<PurchaseHistoryRow> for PurchaseHistoryData {
     }
 }
 
+#[derive(Serialize)]
+pub struct PurchaseHistoryProductData {
+    pub id: i32,
+    pub time: DateTime<Utc>,
+    pub price: i32,
+    pub returned: bool,
+    pub product: Product,
+    pub sell_price: i32,
+    pub stock: i32,
+    pub user: UserResponse,
+}
+
+impl From<PurchaseHistoryRow> for PurchaseHistoryProductData {
+    fn from(value: PurchaseHistoryRow) -> Self {
+        Self {
+            id: value.purchase_id,
+            time: value.time,
+            price: value.price,
+            returned: value.returned,
+            product: Product {
+                barcode: value.barcode,
+                name: value.name,
+                category: Category {
+                    id: value.category_id,
+                    description: value.category_description,
+                },
+                buy_price: 0,
+                sell_price: value.sell_price,
+                stock: value.stock,
+            },
+            sell_price: value.sell_price,
+            stock: value.stock,
+            user: UserResponse {
+                user_id: value.userid,
+                username: value.username,
+                full_name: value.realname,
+                email: value.univident,
+                money_balance: 0,
+                role: format!("{:?}", Role::from(value.roleid)),
+                privacy_level: value.privacylevel,
+            },
+        }
+    }
+}
+
 fn purchase_history_query() -> Select<Itemhistory> {
     Itemhistory::find()
         .join(JoinType::LeftJoin, itemhistory::Relation::Rvitem.def())
@@ -237,9 +282,9 @@ pub async fn find_purchase_history_by_user_id(
 }
 
 pub async fn find_purchase_history_by_barcode(
-    barcode: String,
+    barcode: &str,
     db: &DatabaseConnection,
-) -> Result<Vec<PurchaseHistoryData>> {
+) -> Result<Vec<PurchaseHistoryProductData>> {
     let result: Vec<PurchaseHistoryRow> = purchase_history_query()
         .filter(price::Column::Barcode.eq(barcode))
         .into_model::<PurchaseHistoryRow>()
@@ -255,6 +300,26 @@ pub async fn find_purchase_by_id(
 ) -> Result<PurchaseHistoryData> {
     let result = purchase_history_query()
         .filter(itemhistory::Column::Itemhistid.eq(purchase_id))
+        .into_model::<PurchaseHistoryRow>()
+        .one(db)
+        .await?;
+
+    result
+        .map(Into::into)
+        .ok_or_else(|| AppError::NotFound("Purchase was not found".to_string()))
+}
+
+pub async fn find_purchase_by_barcode_and_id(
+    barcode: &str,
+    purchase_id: i32,
+    db: &DatabaseConnection,
+) -> Result<PurchaseHistoryProductData> {
+    let result = purchase_history_query()
+        .filter(
+            Condition::all()
+                .add(price::Column::Barcode.eq(barcode))
+                .add(itemhistory::Column::Itemhistid.eq(purchase_id)),
+        )
         .into_model::<PurchaseHistoryRow>()
         .one(db)
         .await?;
