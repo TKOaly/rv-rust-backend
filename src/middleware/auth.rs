@@ -45,24 +45,19 @@ pub fn generate_token(
         iat,
     };
 
-    Ok(encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )?)
+    let key = EncodingKey::from_secret(secret.as_bytes())?;
+
+    Ok(encode(&Header::default(), &claims, &key)?)
 }
 
 pub fn validate_token(token: &str, secret: &str) -> Result<Claims> {
-    decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map(|d| d.claims)
-    .map_err(|e| match e.kind() {
-        jsonwebtoken::errors::ErrorKind::ExpiredSignature => AppError::InvalidToken,
-        _ => AppError::InvalidToken,
-    })
+    let key = DecodingKey::from_secret(secret.as_bytes())?;
+    decode::<Claims>(token, &key, &Validation::default())
+        .map(|d| d.claims)
+        .map_err(|e| match e.kind() {
+            jsonwebtoken::errors::ErrorKind::ExpiredSignature => AppError::InvalidToken,
+            _ => AppError::InvalidToken,
+        })
 }
 
 fn extract_bearer_token(headers: &HeaderMap) -> Result<&str> {
