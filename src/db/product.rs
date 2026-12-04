@@ -12,8 +12,8 @@ use crate::{
         category::Category,
         entities::{
             itemhistory,
-            prelude::{Itemhistory, Price, Prodgroup, Rvitem, Rvperson, Saldohistory},
-            price, prodgroup, rvitem, rvperson, saldohistory,
+            prelude::{Itemhistory, Price, Prodgroup, Rvitem, RvitemAll, Rvperson, Saldohistory},
+            price, prodgroup, rvitem, rvitem_all, rvperson, saldohistory,
         },
     },
     error::{AppError, Result},
@@ -181,7 +181,7 @@ pub async fn insert_product(
     user_id: i32,
     db: &DatabaseConnection,
 ) -> Result<Product> {
-    let txn = db.begin().await?;
+    let trx = db.begin().await?;
     let now = Utc::now().fixed_offset();
 
     let inserted_product = rvitem::ActiveModel {
@@ -189,7 +189,7 @@ pub async fn insert_product(
         descr: Set(product.name.clone()),
         ..Default::default()
     }
-    .insert(&txn)
+    .insert(&trx)
     .await?;
 
     let inserted_price = price::ActiveModel {
@@ -203,11 +203,11 @@ pub async fn insert_product(
         endtime: Set(None),
         ..Default::default()
     }
-    .insert(&txn)
+    .insert(&trx)
     .await?;
 
     let category_descr = prodgroup::Entity::find_by_id(product.category_id)
-        .one(&txn)
+        .one(&trx)
         .await?
         .map(|r| r.descr)
         .unwrap_or_default();
@@ -221,10 +221,10 @@ pub async fn insert_product(
         priceid1: Set(inserted_price.priceid),
         ..Default::default()
     }
-    .insert(&txn)
+    .insert(&trx)
     .await?;
 
-    txn.commit().await?;
+    trx.commit().await?;
 
     Ok(Product {
         barcode: product.barcode,
@@ -245,18 +245,18 @@ pub async fn update_product(
     user_id: i32,
     db: &DatabaseConnection,
 ) -> Result<Product> {
-    let txn = db.begin().await?;
+    let trx = db.begin().await?;
 
     let price = price::Entity::find()
         .filter(price::Column::Barcode.eq(barcode))
         .filter(price::Column::Endtime.is_null())
-        .one(&txn)
+        .one(&trx)
         .await?
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("Cannot find product price")))?;
 
     let item = price
         .find_related(rvitem::Entity)
-        .one(&txn)
+        .one(&trx)
         .await?
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("Cannot find product")))?;
 
@@ -269,7 +269,7 @@ pub async fn update_product(
         active_item.pgrpid = Set(category_id);
     }
 
-    let _item = active_item.update(&txn).await?;
+    let _item = active_item.update(&trx).await?;
 
     let mut active_price: price::ActiveModel = price.into();
     if let Some(barcode) = product_data.barcode {
@@ -284,7 +284,7 @@ pub async fn update_product(
         active_price.buyprice = Set(buy_price);
     }
 
-    let _price = active_price.update(&txn).await?;
+    let _price = active_price.update(&trx).await?;
 
     if let Some(sell_price) = product_data.sell_price {
         /* Sell price changed, a new price row will be created. */
@@ -293,13 +293,13 @@ pub async fn update_product(
         let current = price::Entity::find()
             .filter(price::Column::Barcode.eq(barcode))
             .filter(price::Column::Endtime.is_null())
-            .one(&txn)
+            .one(&trx)
             .await?
             .ok_or_else(|| AppError::Internal(anyhow::anyhow!("Cannot find product price")))?;
 
         let mut closing: price::ActiveModel = current.clone().into();
         closing.endtime = Set(Some(now));
-        closing.update(&txn).await?;
+        closing.update(&trx).await?;
 
         let _new_price = price::ActiveModel {
             barcode: Set(current.barcode),
@@ -312,7 +312,7 @@ pub async fn update_product(
             endtime: Set(None),
             ..Default::default()
         }
-        .insert(&txn)
+        .insert(&trx)
         .await?;
     }
 
@@ -327,11 +327,11 @@ pub async fn update_product(
         .column(price::Column::Sellprice)
         .column(price::Column::Count)
         .into_model::<ProductRow>()
-        .one(&txn)
+        .one(&trx)
         .await?
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("Cannot find product")))?;
 
-    txn.commit().await?;
+    trx.commit().await?;
 
     Ok(Product::from(row))
 }
@@ -537,76 +537,109 @@ pub async fn return_purchase(barcode: &str, user_id: i32, db: &DatabaseConnectio
     Ok(true)
 }
 
-pub async fn delete_product(barcode: &str, db: &DatabaseConnection) -> Result<Option<Product>> {
-    let txn = db.begin().await?;
+pub async fn delete_product(barcode: &str, db: &DatabaseConnection) -> Result<Product> {
+    let trx = db.begin().await?;
 
-    let price_row = price::Entity::find()
+    let product_id: i32 = Price::find()
         .filter(price::Column::Barcode.eq(barcode))
         .filter(price::Column::Endtime.is_null())
-        .one(&txn)
-        .await?;
-
-    let price_row = match price_row {
-        None => return Ok(None),
-        Some(r) => r,
-    };
-
-    let item = price_row
-        .find_related(rvitem::Entity)
-        .one(&txn)
+        .select_only()
+        .column(price::Column::Itemid)
+        .into_tuple()
+        .one(&trx)
         .await?
-        .ok_or_else(|| sea_orm::DbErr::RecordNotFound("rvitem not found".into()))?;
+        .ok_or_else(|| {
+            AppError::Internal(anyhow::format_err!(
+                "Cannot product by barcode {} from database",
+                barcode
+            ))
+        })?;
 
-    let group = item.find_related(prodgroup::Entity).one(&txn).await?;
-    let product = Product::from((price_row.clone(), item, group));
+    let product = RvitemAll::find_by_id(product_id)
+        .one(&trx)
+        .await?
+        .ok_or_else(|| {
+            AppError::Internal(anyhow::format_err!(
+                "Cannot product by id {} from database",
+                product_id
+            ))
+        })?;
 
-    let mut active_item: rvitem::ActiveModel = item.into();
-    active_item.deleted = Set(Some(true));
-    active_item.update(&txn).await?;
+    let row = Rvitem::find()
+        .right_join(Price)
+        .left_join(Prodgroup)
+        .column(rvitem::Column::Descr)
+        .column(rvitem::Column::Pgrpid)
+        .column_as(prodgroup::Column::Descr, "pgrdescr")
+        .column(price::Column::Barcode)
+        .column(price::Column::Buyprice)
+        .column(price::Column::Sellprice)
+        .column(price::Column::Count)
+        .filter(
+            Condition::all()
+                .add(price::Column::Barcode.eq(barcode))
+                .add(price::Column::Endtime.is_null()),
+        )
+        .into_model::<ProductRow>()
+        .one(db)
+        .await?
+        .ok_or_else(|| {
+            AppError::Internal(anyhow::format_err!(
+                "Cannot product by barcode {} from database",
+                barcode
+            ))
+        })?;
 
-    txn.commit().await?;
-    Ok(Some(product))
+    let mut active_product: rvitem_all::ActiveModel = product.into();
+    active_product.deleted = Set(true);
+    active_product.update(&trx).await?;
+    trx.commit().await?;
+
+    Ok(Product::from(row))
 }
 
 pub async fn buy_in(
     barcode: &str,
-    db: &DatabaseConnection,
     count: i32,
     user_id: i32,
-) -> Result<Option<i32>> {
-    let txn = db.begin().await?;
+    db: &DatabaseConnection,
+) -> Result<i32> {
+    let trx = db.begin().await?;
 
-    let price_row = price::Entity::find()
+    let price = price::Entity::find()
         .filter(price::Column::Barcode.eq(barcode))
         .filter(price::Column::Endtime.is_null())
-        .one(&txn)
-        .await?;
+        .one(&trx)
+        .await?
+        .ok_or_else(|| {
+            AppError::Internal(anyhow::format_err!(
+                "Cannot product by barcode {} from database",
+                barcode
+            ))
+        })?;
 
-    let price_row = match price_row {
-        None => return Ok(None),
-        Some(r) => r,
-    };
+    let new_stock = price.count + count;
+    let price_id = price.priceid;
+    let product_id = price.itemid;
+    
+    let mut active_price: price::ActiveModel = price.into();
+    active_price.count = Set(new_stock);
+    active_price.update(&trx).await?;
 
-    let new_stock = price_row.count.unwrap_or(0) + count;
-    let price_id = price_row.priceid;
-    let product_id = price_row.itemid;
-
-    let mut active_price: price::ActiveModel = price_row.into();
-    active_price.count = Set(Some(new_stock));
-    active_price.update(&txn).await?;
+    let now = Utc::now();
 
     itemhistory::ActiveModel {
-        time: Set(Some(Utc::now().naive_utc())),
+        time: Set(now.into()),
         count: Set(Some(new_stock)),
-        actionid: Set(Some(actions::PRODUCT_BUY_IN)),
-        itemid: Set(Some(product_id)),
-        userid: Set(Some(user_id)),
-        priceid1: Set(Some(price_id)),
+        actionid: Set(Actions::ProductBuyIn.into()),
+        itemid: Set(product_id),
+        userid: Set(user_id),
+        priceid1: Set(price_id),
         ..Default::default()
     }
-    .insert(&txn)
+    .insert(&trx)
     .await?;
 
-    txn.commit().await?;
-    Ok(Some(new_stock))
+    trx.commit().await?;
+    Ok(new_stock)
 }

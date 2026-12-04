@@ -39,10 +39,32 @@ pub struct UpdateProductRequest {
     pub stock: Option<i32>,
 }
 
+impl From<BuyInRequest> for UpdateProductRequest {
+    fn from(request: BuyInRequest) -> Self {
+        Self {
+            barcode: None,
+            name: None,
+            category_id: None,
+            buy_price: Some(request.buy_price),
+            sell_price: Some(request.sell_price),
+            stock: None,
+        }
+    }
+}
+
 #[derive(Serialize)]
 struct DeleteProductResponse {
     #[serde(rename = "deletedProduct")]
     deleted_product: Product,
+}
+
+#[derive(Deserialize)]
+struct BuyInRequest {
+    #[serde(rename = "sellPrice")]
+    sell_price: i32,
+    #[serde(rename = "buyPrice")]
+    buy_price: i32,
+    count: i32,
 }
 
 pub fn routes() -> Router<AppState> {
@@ -52,6 +74,7 @@ pub fn routes() -> Router<AppState> {
         .route("/{barcode}", get(get_product_by_barcode))
         .route("/{barcode}", patch(update_product))
         .route("/{barcode}", delete(delete_product))
+        .route("/{barcode}/buyIn", delete(delete_product))
 }
 
 async fn create_product(
