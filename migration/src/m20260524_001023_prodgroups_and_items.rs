@@ -1,4 +1,4 @@
-use sea_orm_migration::{prelude::*, schema::*};
+use sea_orm_migration::prelude::*;
 
 #[derive(DeriveMigrationName)]
 pub struct Migration;
@@ -110,7 +110,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum ProdgroupAll {
-    #[iden = "PRODGROUP_ALL"]
+    #[sea_orm(iden = "PRODGROUP_ALL")]
     Table,
     Pgrpid,
     Descr,
@@ -119,7 +119,7 @@ pub enum ProdgroupAll {
 
 #[derive(DeriveIden)]
 pub enum RvitemAll {
-    #[iden = "RVITEM_ALL"]
+    #[sea_orm(iden = "RVITEM_ALL")]
     Table,
     Itemid,
     Pgrpid,

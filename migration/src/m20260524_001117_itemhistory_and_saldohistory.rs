@@ -1,4 +1,4 @@
-use sea_orm_migration::{prelude::*, schema::*};
+use sea_orm_migration::prelude::*;
 
 #[derive(DeriveMigrationName)]
 pub struct Migration;
@@ -214,7 +214,7 @@ enum Action {
 
 #[derive(DeriveIden)]
 enum RvitemAll {
-    #[iden = "RVITEM_ALL"]
+    #[sea_orm(iden = "RVITEM_ALL")]
     Table,
     Itemid,
 }
