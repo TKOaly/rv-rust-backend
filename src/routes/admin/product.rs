@@ -88,7 +88,7 @@ pub fn routes() -> Router<AppState> {
         .route("/{barcode}/purchaseHistory", get(products_purchase_history))
         .route(
             "/{barcode}/purchaseHistory/{purchase_id}",
-            get(products_purchase_history),
+            get(product_purchase_history_event),
         )
 }
 
@@ -246,7 +246,7 @@ async fn products_purchase_history(
     }
 }
 
-async fn producta_purchase_history_event(
+async fn product_purchase_history_event(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(barcode): Path<String>,

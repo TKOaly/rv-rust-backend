@@ -392,7 +392,7 @@ pub async fn create_temp_password(user_id: i32, db: &DatabaseConnection) -> Resu
 
     let bytes: [u8; 5] = rand::rng().random();
     let temp_password = hex::encode(bytes);
-    let hash = bcrypt::hash(&temp_password, 11)?;
+    let hash = bcrypt::hash(&temp_password, 12)?;
 
     let insert_temp_password = temppassword::ActiveModel {
         userid: Set(user_id),
@@ -507,12 +507,12 @@ pub async fn deposit(
     deposit_type: &str,
     db: &DatabaseConnection,
 ) -> Result<Deposit> {
-    let trx = db.begin().await?;
+    let txn = db.begin().await?;
     let now = Utc::now();
 
     let user = Rvperson::find()
         .filter(rvperson::Column::Userid.eq(user_id))
-        .one(&trx)
+        .one(&txn)
         .await?
         .ok_or_else(|| {
             AppError::Internal(anyhow!(format!("User not found in depositing money",)))
@@ -522,7 +522,7 @@ pub async fn deposit(
 
     let mut active_user: rvperson::ActiveModel = user.into();
     active_user.saldo = Set(new_saldo);
-    let updated_user = active_user.update(&trx).await?;
+    let updated_user = active_user.update(&txn).await?;
 
     let saldo_history = saldohistory::ActiveModel {
         userid: Set(user_id),
@@ -532,7 +532,7 @@ pub async fn deposit(
         ..Default::default()
     };
 
-    let inserted_saldo_history = saldo_history.insert(&trx).await?;
+    let inserted_saldo_history = saldo_history.insert(&txn).await?;
 
     let action_id = match deposit_type {
         "bank" => Actions::DepositedMoneyBankTransfer,
@@ -553,9 +553,9 @@ pub async fn deposit(
         saldhistid: Set(Some(inserted_saldo_history.saldhistid)),
         ..Default::default()
     };
-    let inserted_user_history = person_history.insert(&trx).await?;
+    let inserted_user_history = person_history.insert(&txn).await?;
 
-    trx.commit().await?;
+    txn.commit().await?;
 
     Ok(Deposit {
         deposit_id: inserted_user_history.pershistid,
