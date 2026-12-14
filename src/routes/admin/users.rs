@@ -8,6 +8,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    config::AppConfig,
     db::{
         self,
         user::{UpdateUserData, User},
@@ -44,13 +45,33 @@ impl From<RoleChangeRequest> for UpdateUserData {
     }
 }
 
+#[derive(Deserialize)]
+struct SetSaldoRequest {
+    saldo: i32,
+}
+
+impl From<SetSaldoRequest> for UpdateUserData {
+    fn from(request: SetSaldoRequest) -> Self {
+        Self {
+            username: None,
+            full_name: None,
+            email: None,
+            role: None,
+            saldo: Some(request.saldo),
+            privacy_level: None,
+            password: None,
+            rfid: None,
+        }
+    }
+}
+
 #[derive(Serialize)]
 struct UsersResponse {
     users: Vec<UserResponse>,
 }
 
-pub fn routes() -> Router<AppState> {
-    Router::new()
+pub fn routes(config: &AppConfig) -> Router<AppState> {
+    let mut router = Router::new()
         .route("/", get(get_users))
         .route("/{user_id}", get(get_user))
         .route(
@@ -67,7 +88,13 @@ pub fn routes() -> Router<AppState> {
             get(find_users_deposit_history_with_id),
         )
         .route("/{user_id}/changePassword", post(change_user_password))
-        .route("/{user_id}/changeRole", post(change_user_role))
+        .route("/{user_id}/changeRole", post(change_user_role));
+
+    if config.environment != "Production" {
+        router = router.route("/{user_id}/setSaldo", post(set_saldo));
+    }
+
+    router
 }
 
 async fn get_users(
@@ -212,4 +239,26 @@ async fn change_user_role(
     Ok(Json(RoleChangeRequest {
         role: format!("{:?}", user.role),
     }))
+}
+
+async fn set_saldo(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+    Path(user_id): Path<i32>,
+    body: Json<SetSaldoRequest>,
+) -> impl IntoResponse {
+    let user =
+        match db::user::update_user(user_id, body.0.into(), &state.config, &state.database).await {
+            Ok(u) => u,
+            Err(e) => return Err(e),
+        };
+
+    tracing::info!(
+        "User with id {} changed user's {} saldo to {} as admin",
+        auth.user_id,
+        user.username,
+        user.saldo
+    );
+
+    Ok(())
 }
