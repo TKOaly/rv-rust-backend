@@ -1,14 +1,14 @@
 x-env: &env
-      HOST: 0.0.0.0
-      PORT: 4040
-      SMTP_HOST: 0.0.0.0
-      SMTP_PORT: 25
-      JWT_SECRET: jwt-secret
-      JWT_EXPIRY: 3600
-      RV_TERMINAL_SECRET: rv-terminal-secret
-      DATABASE_URL: postgres://rv_backend:unsecure@db:5432/rv_backend
-      RFID_HASH: unsecure
-      ENVIRONMENT: "Development"
+  HOST: 0.0.0.0
+  PORT: "4040"
+  SMTP_HOST: 0.0.0.0
+  SMTP_PORT: "25"
+  JWT_SECRET: jwt-secret
+  JWT_EXPIRY: "3600"
+  RV_TERMINAL_SECRET: rv-terminal-secret
+  DATABASE_URL: postgres://rv_backend:unsecure@db:5432/rv_backend
+  RFID_HASH: unsecure
+  ENVIRONMENT: Development
 
 services:
   app:
@@ -17,9 +17,9 @@ services:
       context: .
       dockerfile: Dockerfile
       target: app
-    environment: 
+    environment:
       <<: *env
-      ENVIRONMENT: "Production"
+      ENVIRONMENT: Production
     ports:
       - "4040:4040"
     depends_on:
@@ -32,7 +32,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_DB: rv_backend
       POSTGRES_USER: rv_backend
@@ -61,12 +61,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: migration
+      target: seed
     environment: *env
     depends_on:
       migration:
         condition: service_completed_successfully
-    command: ["cargo", "run", "--bin", "seed"]
 
   tests:
     image: rv-backend-tests
@@ -75,11 +74,8 @@ services:
       context: .
       dockerfile: Dockerfile
       target: test
-    environment: *env
+    environment:
+      <<: *env
     depends_on:
       db:
         condition: service_healthy
-    command: ["cargo", "test", "--all-targets"]
-
-volumes:
-  postgres_data:

@@ -3,18 +3,18 @@ WORKDIR /app
 RUN apk add --no-cache build-base pkgconf openssl-dev
 
 FROM builder AS app-builder
-COPY Cargo.toml Cargo.lock
+COPY Cargo.toml Cargo.lock ./
 COPY ./src ./src
-CMD ["cargo", "build", "--release"]
+RUN cargo build --release
 
 FROM builder AS seed-builder
-COPY Cargo.toml Cargo.lock
+COPY Cargo.toml Cargo.lock ./
 COPY ./src ./src
-CMD ["cargo", "build", "--bin", "seed"]
+RUN cargo build --release --bin seed
 
 FROM builder AS migration-builder
 COPY ./migration .
-CMD ["cargo", "build", "--release"]
+RUN cargo build --release
 
 FROM alpine AS runtime
 WORKDIR /app
@@ -29,8 +29,8 @@ FROM runtime AS seed
 COPY --from=seed-builder /app/target/release/seed ./
 CMD ["./seed"]
 
-FROM runtime AS migration-builder
-COPY --from=builder /app/target/release/migration ./
+FROM runtime AS migration
+COPY --from=migration-builder /app/target/release/migration ./
 CMD ["./migration", "up"]
 
 FROM app-builder AS test
