@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: rv_backend_test
+          POSTGRES_USER: rv_backend
+          POSTGRES_PASSWORD: unsecure
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rv_backend -d rv_backend_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: test
+          load: true
+          tags: rv-backend-tests:ci
+          cache-from: type=gha,scope=test
+          cache-to: type=gha,scope=test,mode=max
+
+      - name: Run tests
+        run: |
+          docker run --rm --network host \
+            -e HOST=0.0.0.0 \
+            -e PORT=4040 \
+            -e SMTP_HOST=0.0.0.0 \
+            -e SMTP_PORT=25 \
+            -e JWT_SECRET=jwt-secret \
+            -e JWT_EXPIRY=3600 \
+            -e RV_TERMINAL_SECRET=rv-terminal-secret \
+            -e DATABASE_URL=postgres://rv_backend:unsecure@localhost:5432/rv_backend_test \
+            -e RFID_HASH=unsecure \
+            -e ENVIRONMENT=Development \
+            rv-backend-tests:ci
