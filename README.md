@@ -48,7 +48,7 @@ Backend for TKO-äly Ruokavälitys (Snack kiosk) written with blazing fast rust
 </details>
 </br>
 
-Intallation instructions apply for running the project backend. To run the frontends check the respective frontend repositories [listed above](#serves-the-following-frontends) for instructions.
+Installation instructions apply for running the project backend. To run the frontends check the respective frontend repositories [listed above](#serves-the-following-frontends) for instructions.
 
 ## Setup
 
@@ -63,7 +63,7 @@ docker-compose up -d --build app
 
 By default, the server will listen on port 4040. See [Configuration](#configuration) for more.
 
-To shutdown the enviroment run `docker-compose down`. The database image uses a persistent volume so data will persist across service restarts.
+To shutdown the environment run `docker-compose down`. The database image uses a persistent volume so data will persist across service restarts.
 
 
 
