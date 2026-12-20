@@ -70,7 +70,8 @@ To shutdown the environment run `docker-compose down`. The database image uses a
 ### Testing
 
 ```bash
-docker-compose up --build test
+docker-compose up -d db
+cargo test
 ```
 
 ## Configuration

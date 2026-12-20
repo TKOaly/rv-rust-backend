@@ -1,15 +1,3 @@
-x-env: &env
-  HOST: 0.0.0.0
-  PORT: "4040"
-  SMTP_HOST: 0.0.0.0
-  SMTP_PORT: "25"
-  JWT_SECRET: unsecure
-  JWT_EXPIRY: "3600"
-  RV_TERMINAL_SECRET: rv-terminal-secret
-  DATABASE_URL: postgres://rv_backend:unsecure@db:5432/rv_backend
-  RFID_HASH: unsecure
-  ENVIRONMENT: Development
-
 services:
   app:
     image: rv-rust-backend
@@ -39,7 +27,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rv_backend -d rv_backend"]
       interval: 5s
@@ -52,7 +40,10 @@ services:
       context: .
       dockerfile: Dockerfile
       target: migration
-    environment: *env
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: Production
     depends_on:
       db:
         condition: service_healthy
@@ -71,15 +62,6 @@ services:
       migration:
         condition: service_completed_successfully
 
-  tests:
-    image: rv-backend-tests
-    profiles: ["test"]
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: test
-    environment:
-      <<: *env
-    depends_on:
-      db:
-        condition: service_healthy
+volumes:
+  postgres_data:
+  
