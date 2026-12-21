@@ -18,7 +18,7 @@ impl MigrationTrait for Migration {
                             .auto_increment()
                             .primary_key(),
                     )
-                    .col(ColumnDef::new(Personhist::Time).date_time().not_null())
+                    .col(ColumnDef::new(Personhist::Time).timestamp_with_time_zone().not_null())
                     .col(ColumnDef::new(Personhist::Ipaddress).string().null())
                     .col(ColumnDef::new(Personhist::Actionid).integer().not_null())
                     .col(ColumnDef::new(Personhist::Userid1).integer().not_null())

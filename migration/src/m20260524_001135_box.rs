@@ -45,7 +45,7 @@ impl MigrationTrait for Migration {
                             .auto_increment()
                             .primary_key(),
                     )
-                    .col(ColumnDef::new(Boxhistory::Time).date_time().not_null())
+                    .col(ColumnDef::new(Boxhistory::Time).timestamp_with_time_zone().not_null())
                     .col(ColumnDef::new(Boxhistory::Barcode).string().not_null())
                     .col(ColumnDef::new(Boxhistory::Itemid).integer().null())
                     .col(ColumnDef::new(Boxhistory::Itemcount).integer().null())
