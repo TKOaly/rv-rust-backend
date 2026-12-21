@@ -158,7 +158,7 @@ pub async fn require_active_account(
 
     let user = db::user::find_user_by_id(auth.user_id, &state.database).await?;
 
-    if user.role != Role::Inactive {
+    if user.role == Role::Inactive {
         return Err(AppError::NotAuthorized);
     }
 

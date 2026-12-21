@@ -17,16 +17,6 @@ fn database_url() -> String {
     std::env::var("DATABASE_URL").expect("database url must be set")
 }
 
-fn base_url() -> String {
-    let host = std::env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
-    let port = std::env::var("PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(4040);
-
-    format!("{host}:{port}")
-}
-
 pub fn jwt_secret() -> String {
     std::env::var("JWT_SECRET").unwrap_or_else(|_| "unsecure".to_string())
 }
@@ -223,10 +213,11 @@ impl TestApp {
         seed::run(&db).await.expect("seeding failed");
 
         let (app, listener) = app::create_app().await;
+        let addr = listener.local_addr().expect("listener has a local address");
         let server = tokio::spawn(async move { app::serve(app, listener).await });
 
         Self {
-            base_url: base_url(),
+            base_url: format!("http://{}", addr),
             client: reqwest::Client::new(),
             server,
             _guard: guard,
