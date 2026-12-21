@@ -62,7 +62,7 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        if std::env::var("ENVIRONMENT").unwrap() != "production" {
+        if std::env::var("ENVIRONMENT").unwrap() != "Production" {
             manager
                 .drop_table(
                     Table::drop()

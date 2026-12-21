@@ -84,7 +84,7 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        if std::env::var("ENVIRONMENT").unwrap() != "production" {
+        if std::env::var("ENVIRONMENT").unwrap() != "Production" {
             manager
                 .drop_table(Table::drop().table(Price::Table).if_exists().to_owned())
                 .await?;
@@ -109,7 +109,7 @@ pub enum Price {
 
 #[derive(DeriveIden)]
 enum RvitemAll {
-    #[sea_orm(iden = "RVITEM_ALL")]
+    #[sea_orm(iden = "rvitem_all")]
     Table,
     Itemid,
 }

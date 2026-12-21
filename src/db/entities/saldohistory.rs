@@ -3,7 +3,7 @@
 use sea_orm::entity::prelude::*;
 
 #[derive(Clone, Debug, PartialEq, DeriveEntityModel, Eq)]
-#[sea_orm(table_name = "SALDOHISTORY")]
+#[sea_orm(table_name = "saldohistory")]
 pub struct Model {
     #[sea_orm(primary_key)]
     pub saldhistid: i32,
