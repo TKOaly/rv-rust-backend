@@ -1,7 +1,7 @@
 use crate::config::AppConfig;
 use crate::db::user::Role;
 use crate::middleware::auth::{
-    jwt_middleware, require_active_account, require_role, require_rv_terminal,
+    jwt_middleware, require_active_account, require_role, require_rv_terminal_logged_in, require_rv_terminal_secret
 };
 use crate::routes::{admin, auth, category, email, history, product, register, statistics, user};
 use crate::state::AppState;
@@ -31,7 +31,7 @@ pub async fn build_router(state: AppState) -> Router {
         ))
         .layer(middleware::from_fn_with_state(
             state.clone(),
-            require_rv_terminal,
+            require_rv_terminal_logged_in,
         ))
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -51,7 +51,7 @@ pub async fn build_router(state: AppState) -> Router {
         ))
         .layer(middleware::from_fn_with_state(
             state.clone(),
-            require_rv_terminal,
+            require_rv_terminal_logged_in,
         ))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
@@ -63,7 +63,7 @@ pub async fn build_router(state: AppState) -> Router {
         .nest("/api/v1/register", register::routes())
         .layer(middleware::from_fn_with_state(
             state.clone(),
-            require_rv_terminal,
+            require_rv_terminal_secret,
         ));
 
     let public = Router::new()

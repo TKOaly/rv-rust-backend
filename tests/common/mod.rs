@@ -21,6 +21,13 @@ pub fn jwt_secret() -> String {
     std::env::var("JWT_SECRET").unwrap_or_else(|_| "unsecure".to_string())
 }
 
+fn jwt_expiry() -> i64 {
+    std::env::var("JWT_EXPIRY")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(3600)
+}
+
 pub fn rv_terminal_secret() -> String {
     std::env::var("RV_TERMINAL_SECRET").unwrap_or_else(|_| "unsecure".to_string())
 }
@@ -58,29 +65,20 @@ fn user_token() -> String {
 }
 
 fn user_terminal_token() -> String {
-    let jwt_secret = std::env::var("JWT_SECRET").unwrap_or_else(|_| "unsecure".to_string());
-    let jwt_expiry = std::env::var("JWT_EXPIRY")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(3600);
+    let jwt_secret = jwt_secret();
+    let jwt_expiry = jwt_expiry();
     generate_token(1, true, &jwt_secret, jwt_expiry).unwrap()
 }
 
 fn admin_token() -> String {
     let jwt_secret = jwt_secret();
-    let jwt_expiry = std::env::var("JWT_EXPIRY")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(3600);
+    let jwt_expiry = jwt_expiry();
     generate_token(2, false, &jwt_secret, jwt_expiry).unwrap()
 }
 
 fn admin_terminal_token() -> String {
-    let jwt_secret = std::env::var("JWT_SECRET").unwrap_or_else(|_| "unsecure".to_string());
-    let jwt_expiry = std::env::var("JWT_EXPIRY")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(3600);
+    let jwt_secret = jwt_secret();
+    let jwt_expiry = jwt_expiry();
     generate_token(2, true, &jwt_secret, jwt_expiry).unwrap()
 }
 

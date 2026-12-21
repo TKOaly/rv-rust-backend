@@ -86,13 +86,34 @@ pub async fn jwt_middleware(
     Ok(next.run(req).await)
 }
 
+pub async fn require_rv_terminal_logged_in(
+    req: Request,
+    next: Next,
+) -> Result<Response> {
+    let auth = match req.extensions().get::<AuthUser>() {
+        Some(a) => a,
+        None => {
+            return Err(AppError::Internal(anyhow::format_err!(
+                "Jwt middleware is not called"
+            )));
+        }
+    };
+
+    if !auth.logged_in_from_rv_terminal {
+        return Err(AppError::Forbidden);
+    }
+
+    Ok(next.run(req).await)
+}
+
+
 #[derive(Deserialize)]
 struct BodyWithRvTerminalSecret {
     #[serde(rename = "rvTerminalSecret")]
     rv_terminal_secret: Option<String>,
 }
 
-pub async fn require_rv_terminal(
+pub async fn require_rv_terminal_secret(
     State(state): State<AppState>,
     req: Request,
     next: Next,
