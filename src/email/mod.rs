@@ -54,21 +54,28 @@ fn render_template(template_path: &Path, data: &serde_json::Value) -> Result<Str
     Ok(jinja_template.render(Serde(data))?)
 }
 
-pub async fn create_smtp_connection(config: &AppConfig) -> AsyncSmtpTransport<Tokio1Executor> {
+pub async fn create_smtp_connection(
+    config: &AppConfig,
+) -> Option<AsyncSmtpTransport<Tokio1Executor>> {
     tracing::info!(
         "Trying to establish a TLS wrapped connection to {}",
         config.smtp_host
     );
 
-    let mailer = AsyncSmtpTransport::<Tokio1Executor>::relay(&config.smtp_host)
-        .unwrap()
-        .timeout(Some(Duration::seconds(10).to_std().unwrap()))
-        .pool_config(
-            PoolConfig::new()
-                .max_size(5)
-                .idle_timeout(Duration::seconds(60).to_std().expect("valid idle timeout")),
-        )
-        .build();
+    let mailer = match AsyncSmtpTransport::<Tokio1Executor>::relay(&config.smtp_host) {
+        Ok(builder) => builder
+            .timeout(Some(Duration::seconds(10).to_std().expect("valid timeout")))
+            .pool_config(
+                PoolConfig::new()
+                    .max_size(5)
+                    .idle_timeout(Duration::seconds(60).to_std().expect("valid idle timeout")),
+            )
+            .build(),
+        Err(err) => {
+            tracing::error!(err = %err, "Invalid SMTP relay {}", config.smtp_host);
+            return None;
+        }
+    };
 
     match mailer.test_connection().await {
         Ok(true) => {
@@ -76,12 +83,14 @@ pub async fn create_smtp_connection(config: &AppConfig) -> AsyncSmtpTransport<To
                 "Successfully connected to {} via a TLS wrapped connection",
                 config.smtp_host
             );
+            Some(mailer)
         }
         Ok(false) => {
             tracing::error!(
                 "Couldn't connect to {} via a TLS wrapped connection",
                 config.smtp_host
             );
+            None
         }
         Err(err) => {
             tracing::error!(
@@ -89,8 +98,7 @@ pub async fn create_smtp_connection(config: &AppConfig) -> AsyncSmtpTransport<To
                 "Couldn't connect to {} via a TLS wrapped connection",
                 config.smtp_host
             );
+            None
         }
     }
-
-    mailer
 }

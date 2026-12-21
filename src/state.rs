@@ -8,7 +8,7 @@ use std::sync::Arc;
 pub struct AppState {
     pub config: Arc<AppConfig>,
     pub database: DatabaseConnection,
-    pub mailer: AsyncSmtpTransport<Tokio1Executor>,
+    pub mailer: Option<AsyncSmtpTransport<Tokio1Executor>>,
 }
 
 impl AppState {
