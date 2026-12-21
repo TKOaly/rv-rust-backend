@@ -63,11 +63,11 @@ pub fn validate_token(token: &str, secret: &str) -> Result<Claims> {
 fn extract_bearer_token(headers: &HeaderMap) -> Result<&str> {
     headers
         .get("Authorization")
-        .ok_or_else(|| AppError::BadRequest)?
+        .ok_or_else(|| AppError::InvalidToken)?
         .to_str()
-        .map_err(|_| AppError::BadRequest)?
+        .map_err(|_| AppError::InvalidToken)?
         .strip_prefix("Bearer ")
-        .ok_or_else(|| AppError::BadRequest)
+        .ok_or_else(|| AppError::InvalidToken)
 }
 
 pub async fn jwt_middleware(
