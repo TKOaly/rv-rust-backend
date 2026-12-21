@@ -102,7 +102,7 @@ impl Response {
     #[track_caller]
     pub fn assert_error(&self, status: u16, code: &str) -> &Self {
         self.assert_status(status);
-        assert_eq!(self.body["error_code"], code, "body: {}", self.body);
+        assert_eq!(self.body["error"], code, "body: {}", self.body);
         self
     }
 

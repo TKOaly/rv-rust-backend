@@ -22,7 +22,7 @@ async fn list_forbidden_for_user() {
         .auth(Auth::User)
         .send()
         .await
-        .assert_error(403, "not_authorized");
+        .assert_error(403, "forbidden" );
 }
 
 #[tokio::test]
