@@ -13,7 +13,7 @@ access_tests! {
 }
 
 async fn admin_get(app: &TestApp, url: impl Into<String>) -> Response {
-    app.get(url).auth(Auth::Admin).send().await
+    app.get(url).auth(Auth::AdminTerminal).send().await
 }
 
 #[tokio::test]

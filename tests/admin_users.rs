@@ -28,7 +28,7 @@ access_tests! {
 async fn list_users() {
     let app = TestApp::new().await;
     app.get(BASE)
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_status(200);
@@ -38,7 +38,7 @@ async fn list_users() {
 async fn get_user_by_id() {
     let app = TestApp::new().await;
     app.get(url(NORMAL_USER))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_status(200);
@@ -48,7 +48,7 @@ async fn get_user_by_id() {
 async fn get_user_by_id_404() {
     let app = TestApp::new().await;
     app.get(url(77))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_error(404, "not_found");
@@ -58,7 +58,7 @@ async fn get_user_by_id_404() {
 async fn change_password() {
     let app = TestApp::new().await;
     app.post(sub(NORMAL_USER, "changePassword"))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"password": "lol"}))
         .send()
         .await
@@ -76,7 +76,7 @@ async fn change_password() {
 async fn change_password_nonexistent_user() {
     let app = TestApp::new().await;
     app.post(sub(MISSING_USER, "changePassword"))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"password": "lol"}))
         .send()
         .await
@@ -87,7 +87,7 @@ async fn change_password_nonexistent_user() {
 async fn change_password_invalid_parameters() {
     let app = TestApp::new().await;
     app.post(sub(NORMAL_USER, "changePassword"))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({}))
         .send()
         .await
@@ -99,14 +99,14 @@ async fn change_role_returns_and_persists_new_role() {
     let app = TestApp::new().await;
     let res = app
         .post(sub(NORMAL_USER, "changeRole"))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"role": "ADMIN"}))
         .send()
         .await;
     res.assert_status(200);
     assert_eq!(res.body["role"], "ADMIN");
 
-    let updated = app.get(url(NORMAL_USER)).auth(Auth::Admin).send().await;
+    let updated = app.get(url(NORMAL_USER)).auth(Auth::AdminTerminal).send().await;
     assert_eq!(updated.body["user"]["role"], "ADMIN");
 }
 
@@ -114,7 +114,7 @@ async fn change_role_returns_and_persists_new_role() {
 async fn change_role_nonexistent_user() {
     let app = TestApp::new().await;
     app.post(sub(MISSING_USER, "changeRole"))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"role": "ADMIN"}))
         .send()
         .await
@@ -131,7 +131,7 @@ async fn change_role_rejects_bad_bodies() {
     for (label, body) in cases {
         let res = app
             .post(sub(NORMAL_USER, "changeRole"))
-            .auth(Auth::Admin)
+            .auth(Auth::AdminTerminal)
             .json(body)
             .send()
             .await;
@@ -145,7 +145,7 @@ async fn user_histories_are_listed() {
     let app = TestApp::new().await;
     for path in ["depositHistory", "purchaseHistory"] {
         app.get(sub(NORMAL_USER, path))
-            .auth(Auth::Admin)
+            .auth(Auth::AdminTerminal)
             .send()
             .await
             .assert_status(200);
@@ -157,7 +157,7 @@ async fn user_histories_nonexistent_user() {
     let app = TestApp::new().await;
     for path in ["depositHistory", "purchaseHistory"] {
         app.get(sub(88, path))
-            .auth(Auth::Admin)
+            .auth(Auth::AdminTerminal)
             .send()
             .await
             .assert_error(404, "not_found");

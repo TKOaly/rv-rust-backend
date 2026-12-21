@@ -16,7 +16,7 @@ access_tests! {
 async fn list_returns_preferences() {
     let app = TestApp::new().await;
     app.get(BASE)
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_status(200);
@@ -25,7 +25,7 @@ async fn list_returns_preferences() {
 #[tokio::test]
 async fn get_by_key_returns_value() {
     let app = TestApp::new().await;
-    let res = app.get(KEY).auth(Auth::Admin).send().await;
+    let res = app.get(KEY).auth(Auth::AdminTerminal).send().await;
     res.assert_status(200);
     let pref = &res.body["preference"];
     assert!(pref.get("key").is_some() && pref.get("value").is_some());
@@ -36,7 +36,7 @@ async fn get_by_key_returns_value() {
 async fn get_by_key_unknown_404() {
     let app = TestApp::new().await;
     app.get(format!("{BASE}/nonexistent"))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_error(404, "not_found");
@@ -47,7 +47,7 @@ async fn get_by_key_returns_default_for_undefined_preference() {
     let app = TestApp::new().await;
     let res = app
         .get(format!("{BASE}/defaultProductCategory"))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await;
     res.assert_status(200);
@@ -59,7 +59,7 @@ async fn get_by_key_returns_default_for_undefined_preference() {
 async fn set_unknown_key_404() {
     let app = TestApp::new().await;
     app.patch(format!("{BASE}/nonexistent"))
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"value": 0.25}))
         .send()
         .await
@@ -71,14 +71,14 @@ async fn set_value_is_returned_and_persisted() {
     let app = TestApp::new().await;
     let res = app
         .patch(KEY)
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"value": 0.25}))
         .send()
         .await;
     res.assert_status(200);
     assert_eq!(res.body["preference"]["value"].as_f64().unwrap(), 0.25);
 
-    let after = app.get(KEY).auth(Auth::Admin).send().await;
+    let after = app.get(KEY).auth(Auth::AdminTerminal).send().await;
     after.assert_status(200);
     assert_eq!(after.body["preference"]["value"].as_f64().unwrap(), 0.25);
 }
@@ -87,7 +87,7 @@ async fn set_value_is_returned_and_persisted() {
 async fn set_invalid_value_400() {
     let app = TestApp::new().await;
     app.patch(KEY)
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"value": "asd"}))
         .send()
         .await

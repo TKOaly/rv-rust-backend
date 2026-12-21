@@ -8,7 +8,7 @@ async fn list_categories() {
     let app = TestApp::new().await;
 
     app.get("/api/v1/admin/categories")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_status(200);
@@ -40,7 +40,7 @@ async fn get_by_id() {
     let app = TestApp::new().await;
 
     app.get("/api/v1/admin/categories/11")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_status(200);
@@ -51,7 +51,7 @@ async fn get_by_id_nonexistent() {
     let app = TestApp::new().await;
 
     app.get("/api/v1/admin/categories/666")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_error(404, "not_found");
@@ -86,7 +86,7 @@ async fn create_category() {
 
     let res = app
         .post("/api/v1/admin/categories")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"description": "Food waste"}))
         .send()
         .await;
@@ -107,7 +107,7 @@ async fn create_category_returns_it() {
 
     let res = app
         .post("/api/v1/admin/categories")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"description": "Food waste"}))
         .send()
         .await;
@@ -121,7 +121,7 @@ async fn create_category_invalid_parameters() {
     let app = TestApp::new().await;
 
     app.post("/api/v1/admin/categories")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"abcd": 1}))
         .send()
         .await
@@ -158,7 +158,7 @@ async fn modify_category() {
     let app = TestApp::new().await;
 
     app.patch("/api/v1/admin/categories/20")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"description": "Radioactive waste"}))
         .send()
         .await
@@ -174,7 +174,7 @@ async fn modify_category_returns_it() {
 
     let res = app
         .patch("/api/v1/admin/categories/20")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"description": "Radioactive waste"}))
         .send()
         .await;
@@ -188,7 +188,7 @@ async fn modify_nonexistent_category() {
     let app = TestApp::new().await;
 
     app.patch("/api/v1/admin/categories/88888888")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"description": "Radioactive waste"}))
         .send()
         .await
@@ -200,7 +200,7 @@ async fn modify_category_invalid_parameters() {
     let app = TestApp::new().await;
 
     app.patch("/api/v1/admin/categories/20")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"description": 5}))
         .send()
         .await
@@ -212,7 +212,7 @@ async fn modify_category_unknown_fields() {
     let app = TestApp::new().await;
 
     app.patch("/api/v1/admin/categories/20")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .json(json!({"xyz": "asd"}))
         .send()
         .await
@@ -249,13 +249,13 @@ async fn delete_category() {
     let app = TestApp::new().await;
 
     app.delete("/api/v1/admin/categories/20")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_status(200);
 
     app.get("/api/v1/admin/categories/20")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_error(404, "not_found");
@@ -268,7 +268,7 @@ async fn delete_returns_deleted_category_and_moved_items() {
 
     let res = app
         .delete("/api/v1/admin/categories/20")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await;
 
@@ -291,7 +291,7 @@ async fn delete_moves_items_to_default_category() {
 
     let pre = app
         .get("/api/v1/admin/products")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await;
 
@@ -314,7 +314,7 @@ async fn delete_moves_items_to_default_category() {
 
     let res = app
         .delete("/api/v1/admin/categories/20")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await;
 
@@ -337,7 +337,7 @@ async fn delete_moves_items_to_default_category() {
 
     let post = app
         .get("/api/v1/admin/products")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await;
 
@@ -362,7 +362,7 @@ async fn delete_prevents_adding_products_to_the_category() {
     let app = TestApp::new().await;
 
     app.delete("/api/v1/admin/categories/20")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_status(200);
@@ -387,7 +387,7 @@ async fn delete_nonexistent_category() {
     let app = TestApp::new().await;
 
     app.delete("/api/v1/admin/categories/9999")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_error(404, "not_found");
@@ -398,7 +398,7 @@ async fn delete_default_category_forbidden() {
     let app = TestApp::new().await;
 
     app.delete("/api/v1/admin/categories/0")
-        .auth(Auth::Admin)
+        .auth(Auth::AdminTerminal)
         .send()
         .await
         .assert_error(403, "forbidden_reference");
