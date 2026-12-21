@@ -11,6 +11,7 @@ use crate::{
 
 #[derive(Debug, Serialize, FromQueryResult)]
 pub struct Category {
+    #[sea_orm(from_alias = "categoryId")]
     #[serde(rename = "categoryId")]
     pub id: i32,
     pub description: String,
