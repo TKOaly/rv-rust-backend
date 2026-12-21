@@ -27,6 +27,14 @@ fn base_url() -> String {
     format!("{host}:{port}")
 }
 
+pub fn jwt_secret() -> String {
+    std::env::var("JWT_SECRET").unwrap_or_else(|_| "unsecure".to_string())
+}
+
+pub fn rv_terminal_secret() -> String {
+    std::env::var("RV_TERMINAL_SECRET").unwrap_or_else(|_| "unsecure".to_string())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Auth {
     Anonymous,
@@ -84,14 +92,6 @@ fn admin_terminal_token() -> String {
         .and_then(|p| p.parse().ok())
         .unwrap_or(3600);
     generate_token(2, true, &jwt_secret, jwt_expiry).unwrap()
-}
-
-pub fn jwt_secret() -> String {
-    std::env::var("JWT_SECRET").unwrap_or_else(|_| "unsecure".to_string())
-}
-
-pub fn rv_terminal_secret() -> String {
-    std::env::var("RV_TERMINAL_SECRET").unwrap_or_else(|_| "unsecure".to_string())
 }
 
 #[derive(Debug)]
