@@ -2,14 +2,14 @@ use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait, FromQueryResult,
     QuerySelect,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     db::entities::{prelude::Prodgroup, prodgroup},
     error::Result,
 };
 
-#[derive(Debug, Serialize, FromQueryResult)]
+#[derive(Debug, Serialize, Deserialize, FromQueryResult)]
 pub struct Category {
     #[sea_orm(from_alias = "categoryId")]
     #[serde(rename = "categoryId")]
@@ -44,10 +44,10 @@ pub async fn find_category_by_id(
     Ok(category)
 }
 
-pub async fn insert_category(name: &str, db: &DatabaseConnection) -> Result<Category> {
+pub async fn insert_category(category: Category, db: &DatabaseConnection) -> Result<Category> {
     let new_category = prodgroup::ActiveModel {
-        descr: Set(name.to_string()),
-        ..Default::default()
+        pgrpid: Set(category.id),
+        descr: Set(category.description.to_string()),
     };
 
     let category = new_category.insert(db).await?;

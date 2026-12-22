@@ -14,12 +14,7 @@ use crate::{
     state::AppState,
 };
 
-#[derive(Deserialize)]
-struct CreateCategoryRequest {
-    description: String,
-}
-
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 struct CategoryResponse {
     category: Category,
 }
@@ -52,16 +47,17 @@ async fn get_categories(
 async fn create_category(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<CreateCategoryRequest>,
+    body: Json<Category>,
 ) -> impl IntoResponse {
-    match db::category::insert_category(&body.description, &state.database).await {
+    match db::category::insert_category(body.0, &state.database).await {
         Ok(category) => {
             tracing::info!(
-                "User with id {} created new category {} as admin",
+                "User with id {} created new category {} with id {} as admin",
                 auth.user_id,
-                body.description
+                category.description,
+                category.id
             );
-            (StatusCode::CREATED, Json(category)).into_response()
+            (StatusCode::CREATED, Json(CategoryResponse { category })).into_response()
         }
         Err(e) => e.into_response(),
     }
