@@ -3,7 +3,7 @@
 use axum::http::Method;
 use migration::Migrator;
 use rv_rust_backend::{app, db::seed, middleware::auth::generate_token};
-use sea_orm::Database;
+use sea_orm::{ConnectOptions, Database};
 use sea_orm_migration::MigratorTrait;
 use serde_json::{Value, json};
 use tokio::{
@@ -203,7 +203,9 @@ impl TestApp {
         dotenv::dotenv().ok();
         let guard = DB_LOCK.lock().await;
 
-        let db = Database::connect(database_url())
+        let mut opt = ConnectOptions::new(database_url());
+        opt.sqlx_logging(false);
+        let db = Database::connect(opt)
             .await
             .expect("cannot connect to test database");
 
