@@ -29,6 +29,7 @@ pub enum Relation {
         on_delete = "NoAction"
     )]
     Action,
+
     #[sea_orm(
         belongs_to = "Entity",
         from = "Column::Itemhistid2",
@@ -44,7 +45,7 @@ pub enum Relation {
         on_update = "NoAction",
         on_delete = "NoAction"
     )]
-    Price2,
+    Price1,
     #[sea_orm(
         belongs_to = "super::price::Entity",
         from = "Column::Priceid2",
@@ -52,7 +53,7 @@ pub enum Relation {
         on_update = "NoAction",
         on_delete = "NoAction"
     )]
-    Price1,
+    Price2,
     #[sea_orm(
         belongs_to = "super::rvitem::Entity",
         from = "Column::Itemid",

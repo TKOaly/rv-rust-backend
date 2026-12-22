@@ -1,15 +1,18 @@
 use axum::{
     Extension, Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     response::IntoResponse,
     routing::get,
 };
 
 use crate::{
-    db,
+    db::{self},
     error::AppError,
     middleware::auth::AuthUser,
-    routes::history::deposit::{DepositHistoryRecordResponse, DepositHistoryResponse},
+    routes::{
+        admin::history::Pagination,
+        history::deposit::{DepositHistoryRecordResponse, DepositHistoryResponse},
+    },
     state::AppState,
 };
 

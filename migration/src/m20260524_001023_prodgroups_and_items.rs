@@ -52,12 +52,7 @@ impl MigrationTrait for Migration {
                             .auto_increment()
                             .primary_key(),
                     )
-                    .col(
-                        ColumnDef::new(RvitemAll::Pgrpid)
-                            .integer()
-                            .unsigned()
-                            .not_null(),
-                    )
+                    .col(ColumnDef::new(RvitemAll::Pgrpid).integer().not_null())
                     .col(ColumnDef::new(RvitemAll::Descr).string_len(64).not_null())
                     .col(
                         ColumnDef::new(RvitemAll::Deleted)
