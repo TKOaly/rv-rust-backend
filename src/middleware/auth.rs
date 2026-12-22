@@ -86,10 +86,7 @@ pub async fn jwt_middleware(
     Ok(next.run(req).await)
 }
 
-pub async fn require_rv_terminal_logged_in(
-    req: Request,
-    next: Next,
-) -> Result<Response> {
+pub async fn require_rv_terminal_logged_in(req: Request, next: Next) -> Result<Response> {
     let auth = match req.extensions().get::<AuthUser>() {
         Some(a) => a,
         None => {
@@ -105,7 +102,6 @@ pub async fn require_rv_terminal_logged_in(
 
     Ok(next.run(req).await)
 }
-
 
 #[derive(Deserialize)]
 struct BodyWithRvTerminalSecret {

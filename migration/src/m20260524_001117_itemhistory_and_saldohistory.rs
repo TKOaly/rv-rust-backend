@@ -19,7 +19,11 @@ impl MigrationTrait for Migration {
                             .primary_key(),
                     )
                     .col(ColumnDef::new(Saldohistory::Userid).integer().not_null())
-                    .col(ColumnDef::new(Saldohistory::Time).timestamp_with_time_zone().not_null())
+                    .col(
+                        ColumnDef::new(Saldohistory::Time)
+                            .timestamp_with_time_zone()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(Saldohistory::Saldo).integer().null())
                     .col(
                         ColumnDef::new(Saldohistory::Difference)
@@ -67,7 +71,11 @@ impl MigrationTrait for Migration {
                             .auto_increment()
                             .primary_key(),
                     )
-                    .col(ColumnDef::new(Itemhistory::Time).timestamp_with_time_zone().not_null())
+                    .col(
+                        ColumnDef::new(Itemhistory::Time)
+                            .timestamp_with_time_zone()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(Itemhistory::Count).integer().null())
                     .col(
                         ColumnDef::new(Itemhistory::Actionid)

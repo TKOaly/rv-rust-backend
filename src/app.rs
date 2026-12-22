@@ -1,7 +1,8 @@
 use crate::config::AppConfig;
 use crate::db::user::Role;
 use crate::middleware::auth::{
-    jwt_middleware, require_active_account, require_role, require_rv_terminal_logged_in, require_rv_terminal_secret
+    jwt_middleware, require_active_account, require_role, require_rv_terminal_logged_in,
+    require_rv_terminal_secret,
 };
 use crate::routes::{admin, auth, category, email, history, product, register, statistics, user};
 use crate::state::AppState;
@@ -81,12 +82,11 @@ pub async fn build_router(state: AppState) -> Router {
 
 pub async fn create_app() -> (Router, TcpListener) {
     dotenv::dotenv().ok();
-
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     tracing_subscriber::fmt()
         .with_env_filter(filter)
-        .json() // comment out to get text output
-        .with_span_events(fmt::format::FmtSpan::FULL) // optional: include enter/exit span events
+        .json()
+        .with_span_events(fmt::format::FmtSpan::FULL)
         .init();
 
     let config = AppConfig::from_env();

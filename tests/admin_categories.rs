@@ -242,8 +242,6 @@ async fn modify_category_needs_auth() {
         .assert_error(401, "invalid_token");
 }
 
-// ---- delete --------------------------------------------------------------------
-
 #[tokio::test]
 async fn delete_category() {
     let app = TestApp::new().await;

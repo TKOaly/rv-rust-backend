@@ -106,7 +106,11 @@ async fn change_role_returns_and_persists_new_role() {
     res.assert_status(200);
     assert_eq!(res.body["role"], "ADMIN");
 
-    let updated = app.get(url(NORMAL_USER)).auth(Auth::AdminTerminal).send().await;
+    let updated = app
+        .get(url(NORMAL_USER))
+        .auth(Auth::AdminTerminal)
+        .send()
+        .await;
     assert_eq!(updated.body["user"]["role"], "ADMIN");
 }
 

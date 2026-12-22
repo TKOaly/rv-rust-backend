@@ -34,8 +34,16 @@ impl MigrationTrait for Migration {
                             .unsigned()
                             .not_null(),
                     )
-                    .col(ColumnDef::new(Price::Starttime).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Price::Endtime).timestamp_with_time_zone().null())
+                    .col(
+                        ColumnDef::new(Price::Starttime)
+                            .timestamp_with_time_zone()
+                            .null(),
+                    )
+                    .col(
+                        ColumnDef::new(Price::Endtime)
+                            .timestamp_with_time_zone()
+                            .null(),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .from(Price::Table, Price::Itemid)

@@ -191,10 +191,7 @@ async fn change_privacy_level_to_valid_value() {
     )
     .await
     .assert_status(204);
-    assert_eq!(
-        app.get_user_info(1).await["privacyLevel"],
-        2
-    );
+    assert_eq!(app.get_user_info(1).await["privacyLevel"], 2);
 }
 
 #[tokio::test]
@@ -221,10 +218,7 @@ async fn assert_deposit_increases_balance(kind: &str) {
     .await;
     res.assert_status(200);
     assert_eq!(res.body["accountBalance"], 650);
-    assert_eq!(
-        app.get_user_info(1).await["moneyBalance"],
-        650
-    );
+    assert_eq!(app.get_user_info(1).await["moneyBalance"], 650);
 }
 
 #[tokio::test]

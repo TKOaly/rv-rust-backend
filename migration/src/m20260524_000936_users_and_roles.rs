@@ -35,7 +35,11 @@ impl MigrationTrait for Migration {
                             .auto_increment()
                             .primary_key(),
                     )
-                    .col(ColumnDef::new(Rvperson::Createdate).timestamp_with_time_zone().not_null())
+                    .col(
+                        ColumnDef::new(Rvperson::Createdate)
+                            .timestamp_with_time_zone()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(Rvperson::Roleid).integer().not_null())
                     .col(ColumnDef::new(Rvperson::Name).string_len(64).not_null())
                     .col(

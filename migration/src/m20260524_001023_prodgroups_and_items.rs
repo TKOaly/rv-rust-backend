@@ -85,8 +85,7 @@ impl MigrationTrait for Migration {
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         if std::env::var("ENVIRONMENT").unwrap() != "Production" {
             let db = manager.get_connection();
-            db.execute_unprepared("DROP VIEW IF EXISTS rvitem")
-                .await?;
+            db.execute_unprepared("DROP VIEW IF EXISTS rvitem").await?;
             db.execute_unprepared("DROP VIEW IF EXISTS prodgroup")
                 .await?;
 
