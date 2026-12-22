@@ -22,7 +22,7 @@ async fn list_forbidden_for_user() {
         .auth(Auth::User)
         .send()
         .await
-        .assert_error(403, "not_authorized");
+        .assert_error(403, "forbidden");
 }
 
 #[tokio::test]
@@ -61,7 +61,7 @@ async fn get_by_id_forbidden_for_user() {
         .auth(Auth::User)
         .send()
         .await
-        .assert_error(403, "not_authorized");
+        .assert_error(403, "forbidden");
 }
 
 #[tokio::test]
@@ -131,7 +131,7 @@ async fn create_category_forbidden_for_user() {
         .json(json!({"description": "Food waste"}))
         .send()
         .await
-        .assert_error(403, "not_authorized");
+        .assert_error(403, "forbidden");
 }
 
 #[tokio::test]
@@ -220,7 +220,7 @@ async fn modify_category_forbidden_for_user() {
         .json(json!({"description": "Radioactive waste"}))
         .send()
         .await
-        .assert_error(403, "not_authorized");
+        .assert_error(403, "forbidden");
 }
 
 #[tokio::test]
@@ -391,7 +391,7 @@ async fn delete_default_category_forbidden() {
         .auth(Auth::AdminTerminal)
         .send()
         .await
-        .assert_error(403, "forbidden_reference");
+        .assert_error(403, "forbidden");
 }
 
 #[tokio::test]
@@ -402,7 +402,7 @@ async fn delete_category_forbidden_for_user() {
         .auth(Auth::User)
         .send()
         .await
-        .assert_error(403, "not_authorized");
+        .assert_error(403, "forbidden");
 }
 
 #[tokio::test]

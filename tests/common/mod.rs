@@ -321,7 +321,7 @@ macro_rules! access_tests {
                 request(&app, Auth::User)
                     .send()
                     .await
-                    .assert_error(403, "not_authorized");
+                    .assert_error(403, "forbidden");
             }
         }
     )+};
