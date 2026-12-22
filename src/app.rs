@@ -19,11 +19,11 @@ pub async fn build_router(state: AppState) -> Router {
         .nest("/api/v1/admin/users", admin::users::routes(&state.config))
         .nest("/api/v1/admin/utils", admin::utils::routes())
         .nest(
-            "/api/v1/admin/history/depositHistory",
+            "/api/v1/admin/depositHistory",
             admin::history::deposit::routes(),
         )
         .nest(
-            "/api/v1/admin/history/purchaseHistory",
+            "/api/v1/admin/purchaseHistory",
             admin::history::purchase::routes(),
         )
         .route_layer(middleware::from_fn_with_state(
