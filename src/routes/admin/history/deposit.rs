@@ -25,8 +25,11 @@ pub fn routes() -> Router<AppState> {
 async fn find_deposit_history(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
+    Query(pagination): Query<Pagination>,
 ) -> impl IntoResponse {
-    match db::history::find_deposit_history(None, None, &state.database).await {
+    match db::history::find_deposit_history(pagination.offset, pagination.limit, &state.database)
+        .await
+    {
         Ok(deposits) => {
             tracing::info!(
                 "User with id {} queried whole deposit history as admin",
