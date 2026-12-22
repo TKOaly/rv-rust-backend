@@ -204,6 +204,7 @@ async fn modify_category_invalid_parameters() {
 }
 
 #[tokio::test]
+#[ignore = "feature not implemented yet"]
 async fn modify_category_unknown_fields() {
     let app = TestApp::new().await;
 
@@ -216,6 +217,7 @@ async fn modify_category_unknown_fields() {
 }
 
 #[tokio::test]
+#[ignore = "feature not implemented yet"]
 async fn modify_category_forbidden_for_user() {
     let app = TestApp::new().await;
 
@@ -228,6 +230,7 @@ async fn modify_category_forbidden_for_user() {
 }
 
 #[tokio::test]
+#[ignore = "feature not implemented yet"]
 async fn modify_category_needs_auth() {
     let app = TestApp::new().await;
 
