@@ -32,13 +32,12 @@ struct ProductRow {
 }
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Product {
     pub barcode: String,
     pub name: String,
     pub category: Category,
-    #[serde(rename = "buyPrice")]
     pub buy_price: i32,
-    #[serde(rename = "sellPrice")]
     pub sell_price: i32,
     pub stock: i32,
 }
@@ -62,13 +61,12 @@ impl From<ProductRow> for Product {
 }
 
 #[derive(Serialize, FromQueryResult)]
+#[serde(rename_all = "camelCase")]
 pub struct PurchaseEvent {
     pub id: i32,
     pub time: DateTime<Utc>,
     pub price: i32,
-    #[serde(rename = "balanceAfter")]
     pub balance_after: i32,
-    #[serde(rename = "stockAfter")]
     pub stock_after: i32,
 }
 

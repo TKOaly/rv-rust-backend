@@ -12,7 +12,7 @@ use crate::{
 };
 use anyhow::anyhow;
 use bcrypt;
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use rand::RngExt;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait,
@@ -152,20 +152,20 @@ pub struct Leaderboard {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct InsertUserData {
     pub username: String,
     pub password: String,
-    #[serde(rename = "fullName")]
     pub full_name: String,
     pub email: String,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Deposit {
     pub deposit_id: i32,
-    pub time: chrono::DateTime<Utc>,
+    pub time: DateTime<Utc>,
     pub amount: i32,
-    #[serde(rename = "balanceAfter")]
     pub balance_after: i32,
 }
 

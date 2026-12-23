@@ -4,18 +4,17 @@ pub mod v2;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct LoginRfidRequest {
     rfid: String,
-    #[serde(rename = "rvTerminalSecret")]
     rv_terminal_secret: Option<String>,
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct LoginRequest {
     username: String,
     password: String,
-    #[serde(rename = "rvTerminalSecret")]
     rv_terminal_secret: Option<String>,
-    #[serde(rename = "passwordReset")]
     password_reset: bool,
 }

@@ -10,7 +10,7 @@ members = [".", "migration"]
 anyhow = "1.0.102"
 axum = "0.8.9"
 bcrypt = "0.19.1"
-chrono = "0.4.44"
+chrono = { version = "0.4.46", features = ["serde"] }
 dotenv = "0.15.0"
 hex = "0.4.3"
 jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }

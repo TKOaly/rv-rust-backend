@@ -10,10 +10,9 @@ use crate::{
 };
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct LoginResponseV2 {
-    #[serde(rename = "accessToken")]
     access_token: String,
-    #[serde(rename = "passwordReset")]
     password_reset: bool,
 }
 

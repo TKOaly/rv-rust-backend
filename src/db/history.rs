@@ -59,12 +59,11 @@ struct DepositHistoryRow {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DepositHistoryData {
-    #[serde(rename = "depositId")]
     pub deposit_id: i32,
     pub time: DateTime<Utc>,
     pub amount: i32,
-    #[serde(rename = "balanceAfter")]
     pub balance_after: i32,
     #[serde(rename = "type")]
     pub action_id: i32,
@@ -93,8 +92,9 @@ impl From<DepositHistoryRow> for DepositHistoryData {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PurchaseHistoryData {
-    pub id: i32,
+    pub purchase_id: i32,
     pub time: DateTime<Utc>,
     pub price: i32,
     pub returned: bool,
@@ -108,7 +108,7 @@ pub struct PurchaseHistoryData {
 impl From<PurchaseHistoryRow> for PurchaseHistoryData {
     fn from(value: PurchaseHistoryRow) -> Self {
         Self {
-            id: value.purchase_id,
+            purchase_id: value.purchase_id,
             time: value.time,
             price: value.price,
             returned: value.returned,
@@ -140,21 +140,22 @@ impl From<PurchaseHistoryRow> for PurchaseHistoryData {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PurchaseHistoryProductData {
-    pub id: i32,
+    pub purchase_id: i32,
     pub time: DateTime<Utc>,
     pub price: i32,
     pub returned: bool,
     pub product: Product,
-    pub sell_price: i32,
-    pub stock: i32,
+    pub balance_after: i32,
+    pub stock_after: i32,
     pub user: UserResponse,
 }
 
 impl From<PurchaseHistoryRow> for PurchaseHistoryProductData {
     fn from(value: PurchaseHistoryRow) -> Self {
         Self {
-            id: value.purchase_id,
+            purchase_id: value.purchase_id,
             time: value.time,
             price: value.price,
             returned: value.returned,
@@ -169,8 +170,8 @@ impl From<PurchaseHistoryRow> for PurchaseHistoryProductData {
                 sell_price: value.sell_price,
                 stock: value.stock,
             },
-            sell_price: value.sell_price,
-            stock: value.stock,
+            balance_after: value.sell_price,
+            stock_after: value.stock,
             user: UserResponse {
                 user_id: value.userid,
                 username: value.username,

@@ -104,8 +104,8 @@ pub async fn require_rv_terminal_logged_in(req: Request, next: Next) -> Result<R
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct BodyWithRvTerminalSecret {
-    #[serde(rename = "rvTerminalSecret")]
     rv_terminal_secret: Option<String>,
 }
 

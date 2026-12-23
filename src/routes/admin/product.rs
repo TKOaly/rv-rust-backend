@@ -16,25 +16,23 @@ use crate::{
 };
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AddProductRequest {
     pub barcode: String,
     pub name: String,
     pub category_id: i32,
-    #[serde(rename = "buyPrice")]
     pub buy_price: i32,
-    #[serde(rename = "sellPrice")]
     pub sell_price: i32,
     pub stock: i32,
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpdateProductRequest {
     pub barcode: Option<String>,
     pub name: Option<String>,
     pub category_id: Option<i32>,
-    #[serde(rename = "buyPrice")]
     pub buy_price: Option<i32>,
-    #[serde(rename = "sellPrice")]
     pub sell_price: Option<i32>,
     pub stock: Option<i32>,
 }
@@ -53,17 +51,16 @@ impl From<BuyInRequest> for UpdateProductRequest {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct BuyInRequest {
-    #[serde(rename = "sellPrice")]
     sell_price: i32,
-    #[serde(rename = "buyPrice")]
     buy_price: i32,
     stock: i32,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct DeleteProductResponse {
-    #[serde(rename = "deletedProduct")]
     deleted_product: Product,
 }
 

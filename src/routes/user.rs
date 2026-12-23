@@ -28,18 +28,14 @@ struct UserExistsResponse {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserResponse {
-    #[serde(rename = "userId")]
     pub user_id: i32,
     pub username: String,
-    #[serde(rename = "fullName")]
     pub full_name: String,
-    #[serde(rename = "email")]
     pub email: String,
-    #[serde(rename = "moneyBalance")]
     pub money_balance: i32,
     pub role: String,
-    #[serde(rename = "privacyLevel")]
     pub privacy_level: i32,
 }
 
@@ -58,9 +54,9 @@ impl From<User> for UserResponse {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct UserUpdateRequest {
     username: Option<String>,
-    #[serde(rename = "fullName")]
     full_name: Option<String>,
     email: Option<String>,
 }
@@ -81,8 +77,8 @@ impl From<UserUpdateRequest> for UpdateUserData {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct PrivacyLevelChangeRequest {
-    #[serde(rename = "privacyLevel")]
     privacy_level: i32,
 }
 
