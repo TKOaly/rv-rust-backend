@@ -55,7 +55,7 @@ impl From<BuyInRequest> for UpdateProductRequest {
 struct BuyInRequest {
     sell_price: i32,
     buy_price: i32,
-    stock: i32,
+    count: i32,
 }
 
 #[derive(Serialize)]
@@ -190,7 +190,7 @@ async fn product_buy_in(
     Path(barcode): Path<String>,
     body: Json<BuyInRequest>,
 ) -> impl IntoResponse {
-    let stock = match db::product::buy_in(&barcode, body.stock, auth.user_id, &state.database).await
+    let stock = match db::product::buy_in(&barcode, body.count, auth.user_id, &state.database).await
     {
         Ok(stock) => stock,
         Err(e) => {
@@ -217,7 +217,7 @@ async fn product_buy_in(
             Json(BuyInRequest {
                 sell_price: product.sell_price,
                 buy_price: product.buy_price,
-                stock: stock,
+                count: stock,
             })
             .into_response()
         }
