@@ -37,9 +37,7 @@ async fn find_deposit_history(
             );
             Ok(Json(DepositHistoryResponse { deposits }))
         }
-        Err(_) => Err(AppError::Internal(anyhow::format_err!(
-            "No one has deposited money",
-        ))),
+        Err(e) => Err(AppError::Internal(anyhow::anyhow!(e))),
     }
 }
 
