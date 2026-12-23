@@ -11,16 +11,20 @@ const CATEGORY: i64 = 24;
 fn url(barcode: &str) -> String {
     format!("{BASE}/{barcode}")
 }
+
 fn buy_in_url(barcode: &str) -> String {
     format!("{BASE}/{barcode}/buyIn")
 }
+
 fn history_url(barcode: &str) -> String {
     format!("{BASE}/{barcode}/purchaseHistory")
 }
+
 fn new_product() -> Value {
     json!({"barcode": NEW_BARCODE, "name": "Opossumin lihaa", "categoryId": CATEGORY,
            "buyPrice": 367, "sellPrice": 370, "stock": 1})
 }
+
 fn buy_in_body() -> Value {
     json!({"count": 1, "buyPrice": 1, "sellPrice": 1})
 }
@@ -131,8 +135,7 @@ async fn modify_product_persists() {
         .await
         .assert_status(200);
 
-    //TODO: get from db not request
-    let product = app.get_product(BARCODE).await;
+    let product = &app.get_product(BARCODE).await["product"];
     assert_eq!(product["name"], "Koalan lihaa");
     assert_eq!(product["category"]["categoryId"], CATEGORY);
 }
@@ -140,7 +143,7 @@ async fn modify_product_persists() {
 #[tokio::test]
 async fn modify_only_some_fields_returns_and_persists() {
     let app = TestApp::new().await;
-    let original = app.get_product(BARCODE).await;
+    let original = &app.get_product(BARCODE).await["product"];
     let res = app
         .patch(url(BARCODE))
         .auth(Auth::AdminTerminal)
@@ -150,7 +153,7 @@ async fn modify_only_some_fields_returns_and_persists() {
     res.assert_status(200);
     assert_eq!(res.body["product"]["buyPrice"], 5000);
 
-    let product = app.get_product(BARCODE).await;
+    let product = &app.get_product(BARCODE).await["product"];
     assert_eq!(product["buyPrice"], 5000);
     assert_eq!(product["sellPrice"], original["sellPrice"]);
 }
@@ -237,8 +240,9 @@ async fn buy_in_invalid_request() {
 async fn buy_in_changes_stock() {
     let app = TestApp::new().await;
 
-    //TODO: get from db not request
-    let initial = app.get_product(BARCODE).await["stock"].as_i64().unwrap();
+    let initial = app.get_product(BARCODE).await["product"]["stock"]
+        .as_i64()
+        .unwrap();
 
     let res = app
         .post(buy_in_url(BARCODE))
@@ -246,10 +250,11 @@ async fn buy_in_changes_stock() {
         .json(buy_in_body())
         .send()
         .await;
+
     res.assert_status(200);
     assert_eq!(res.i64("stock"), initial + 1);
     assert_eq!(
-        app.get_product(BARCODE).await["stock"].as_i64().unwrap(),
+        app.get_product(BARCODE).await["product"]["stock"].as_i64().unwrap(),
         initial + 1
     );
 }
@@ -257,7 +262,7 @@ async fn buy_in_changes_stock() {
 #[tokio::test]
 async fn buy_in_changes_buy_and_sell_price() {
     let app = TestApp::new().await;
-    let before = app.get_product(BARCODE).await;
+    let before = &app.get_product(BARCODE).await["product"];
     let buy = before["buyPrice"].as_i64().unwrap();
     let sell = before["sellPrice"].as_i64().unwrap();
 
@@ -271,8 +276,7 @@ async fn buy_in_changes_buy_and_sell_price() {
     assert_eq!(res.i64("sellPrice"), sell + 1);
     assert_eq!(res.i64("buyPrice"), buy + 1);
 
-    //TODO: get from db not request
-    let after = app.get_product(BARCODE).await;
+    let after = &app.get_product(BARCODE).await["product"];
     assert_eq!(after["sellPrice"].as_i64().unwrap(), sell + 1);
     assert_eq!(after["buyPrice"].as_i64().unwrap(), buy + 1);
 }

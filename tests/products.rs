@@ -21,10 +21,10 @@ auth_tests! {
 }
 
 async fn product_stock_and_price(app: &TestApp, barcode: &str) -> (i64, i64) {
-    let p = app.get_product(barcode).await;
+    let product = &app.get_product(barcode).await["product"];
     (
-        p["stock"].as_i64().unwrap(),
-        p["sellPrice"].as_i64().unwrap(),
+        product["stock"].as_i64().unwrap(),
+        product["sellPrice"].as_i64().unwrap(),
     )
 }
 

@@ -50,12 +50,20 @@ impl From<BuyInRequest> for UpdateProductRequest {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BuyInRequest {
     sell_price: i32,
     buy_price: i32,
     count: i32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BuyInResponse {
+    sell_price: i32,
+    buy_price: i32,
+    stock: i32,
 }
 
 #[derive(Serialize)]
@@ -214,10 +222,10 @@ async fn product_buy_in(
                 product.name,
                 product
             );
-            Json(BuyInRequest {
+            Json(BuyInResponse {
                 sell_price: product.sell_price,
                 buy_price: product.buy_price,
-                count: stock,
+                stock,
             })
             .into_response()
         }
