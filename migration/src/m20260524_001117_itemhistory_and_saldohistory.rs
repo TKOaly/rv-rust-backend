@@ -77,31 +77,11 @@ impl MigrationTrait for Migration {
                             .not_null(),
                     )
                     .col(ColumnDef::new(Itemhistory::Count).integer().null())
-                    .col(
-                        ColumnDef::new(Itemhistory::Actionid)
-                            .integer()
-                            .not_null(),
-                    )
-                    .col(
-                        ColumnDef::new(Itemhistory::Itemid)
-                            .integer()
-                            .not_null(),
-                    )
-                    .col(
-                        ColumnDef::new(Itemhistory::Userid)
-                            .integer()
-                            .not_null(),
-                    )
-                    .col(
-                        ColumnDef::new(Itemhistory::Priceid1)
-                            .integer()
-                            .not_null(),
-                    )
-                    .col(
-                        ColumnDef::new(Itemhistory::Priceid2)
-                            .integer()
-                            .null(),
-                    )
+                    .col(ColumnDef::new(Itemhistory::Actionid).integer().not_null())
+                    .col(ColumnDef::new(Itemhistory::Itemid).integer().not_null())
+                    .col(ColumnDef::new(Itemhistory::Userid).integer().not_null())
+                    .col(ColumnDef::new(Itemhistory::Priceid1).integer().not_null())
+                    .col(ColumnDef::new(Itemhistory::Priceid2).integer().null())
                     .col(ColumnDef::new(Itemhistory::Saldhistid).integer().null())
                     .col(
                         ColumnDef::new(Itemhistory::Itemhistid2)

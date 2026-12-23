@@ -246,8 +246,11 @@ pub async fn update_product(
     let txn = db.begin().await?;
 
     let price = price::Entity::find()
-        .filter(price::Column::Barcode.eq(barcode))
-        .filter(price::Column::Endtime.is_null())
+        .filter(
+            Condition::all()
+                .add(price::Column::Barcode.eq(barcode))
+                .add(price::Column::Endtime.is_null()),
+        )
         .one(&txn)
         .await?
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("Cannot find product price")))?;
@@ -324,6 +327,11 @@ pub async fn update_product(
         .column(price::Column::Buyprice)
         .column(price::Column::Sellprice)
         .column(price::Column::Count)
+        .filter(
+            Condition::all()
+                .add(price::Column::Barcode.eq(barcode))
+                .add(price::Column::Endtime.is_null()),
+        )
         .into_model::<ProductRow>()
         .one(&txn)
         .await?
@@ -344,8 +352,11 @@ pub async fn record_purchase(
     let now = Utc::now();
 
     let price = Price::find()
-        .filter(price::Column::Barcode.eq(barcode))
-        .filter(price::Column::Endtime.is_null())
+        .filter(
+            Condition::all()
+                .add(price::Column::Barcode.eq(barcode))
+                .add(price::Column::Endtime.is_null()),
+        )
         .one(&txn)
         .await?
         .ok_or_else(|| {
@@ -430,8 +441,11 @@ pub async fn return_purchase(barcode: &str, user_id: i32, db: &DatabaseConnectio
     let now = Utc::now();
 
     let price = Price::find()
-        .filter(price::Column::Barcode.eq(barcode))
-        .filter(price::Column::Endtime.is_null())
+        .filter(
+            Condition::all()
+                .add(price::Column::Barcode.eq(barcode))
+                .add(price::Column::Endtime.is_null()),
+        )
         .one(&txn)
         .await?;
 
@@ -539,8 +553,11 @@ pub async fn delete_product(barcode: &str, db: &DatabaseConnection) -> Result<Pr
     let txn = db.begin().await?;
 
     let product_id: i32 = Price::find()
-        .filter(price::Column::Barcode.eq(barcode))
-        .filter(price::Column::Endtime.is_null())
+        .filter(
+            Condition::all()
+                .add(price::Column::Barcode.eq(barcode))
+                .add(price::Column::Endtime.is_null()),
+        )
         .select_only()
         .column(price::Column::Itemid)
         .into_tuple()
@@ -605,8 +622,11 @@ pub async fn buy_in(
     let txn = db.begin().await?;
 
     let price = price::Entity::find()
-        .filter(price::Column::Barcode.eq(barcode))
-        .filter(price::Column::Endtime.is_null())
+        .filter(
+            Condition::all()
+                .add(price::Column::Barcode.eq(barcode))
+                .add(price::Column::Endtime.is_null()),
+        )
         .one(&txn)
         .await?
         .ok_or_else(|| {

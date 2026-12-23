@@ -22,16 +22,8 @@ impl MigrationTrait for Migration {
                     .col(ColumnDef::new(Price::Count).integer().not_null())
                     .col(ColumnDef::new(Price::Buyprice).integer().not_null())
                     .col(ColumnDef::new(Price::Sellprice).integer().not_null())
-                    .col(
-                        ColumnDef::new(Price::Itemid)
-                            .integer()
-                            .not_null(),
-                    )
-                    .col(
-                        ColumnDef::new(Price::Userid)
-                            .integer()
-                            .not_null(),
-                    )
+                    .col(ColumnDef::new(Price::Itemid).integer().not_null())
+                    .col(ColumnDef::new(Price::Userid).integer().not_null())
                     .col(
                         ColumnDef::new(Price::Starttime)
                             .timestamp_with_time_zone()
