@@ -198,6 +198,10 @@ async fn product_buy_in(
     Path(barcode): Path<String>,
     body: Json<BuyInRequest>,
 ) -> impl IntoResponse {
+    if body.count < 0 || body.buy_price < 0 || body.sell_price < 0 {
+        return AppError::BadRequest.into_response();
+    }
+
     let stock = match db::product::buy_in(&barcode, body.count, auth.user_id, &state.database).await
     {
         Ok(stock) => stock,
