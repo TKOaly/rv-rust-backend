@@ -8,8 +8,7 @@ use crate::{
 
 #[derive(Serialize, FromQueryResult)]
 pub struct Preference {
-    #[serde(rename = "categoryId")]
-    pub key: i32,
+    pub key: String,
     pub value: String,
 }
 
