@@ -55,7 +55,7 @@ struct DepositHistoryRow {
     current_saldo: i32,
     roleid: i32,
     actionid: i32,
-    privacylevel: i32,
+    privacy_level: i32,
 }
 
 #[derive(Serialize)]
@@ -85,7 +85,7 @@ impl From<DepositHistoryRow> for DepositHistoryData {
                 email: row.univident,
                 money_balance: row.current_saldo,
                 role: format!("{:?}", Role::from(row.roleid)),
-                privacy_level: row.privacylevel,
+                privacy_level: row.privacy_level,
             },
         }
     }
@@ -184,6 +184,7 @@ impl From<PurchaseHistoryRow> for PurchaseHistoryProductData {
         }
     }
 }
+
 fn purchase_history_query() -> Select<Itemhistory> {
     Itemhistory::find()
         .join(JoinType::LeftJoin, itemhistory::Relation::Rvitem.def())
@@ -231,6 +232,7 @@ fn deposit_history_query() -> Select<Personhist> {
         .select_only()
         .column(personhist::Column::Pershistid)
         .column(personhist::Column::Time)
+        .column(personhist::Column::Actionid)
         .column(saldohistory::Column::Difference)
         .column(saldohistory::Column::Saldo)
         .column(rvperson::Column::Userid)
@@ -239,6 +241,7 @@ fn deposit_history_query() -> Select<Personhist> {
         .column(rvperson::Column::Univident)
         .column(rvperson::Column::Roleid)
         .column(rvperson::Column::PrivacyLevel)
+        .column_as(rvperson::Column::Saldo, "current_saldo")
         .filter(
             Condition::any()
                 .add(personhist::Column::Actionid.eq(i32::from(Actions::DepositedMoneyCash)))
