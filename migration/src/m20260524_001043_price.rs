@@ -25,13 +25,11 @@ impl MigrationTrait for Migration {
                     .col(
                         ColumnDef::new(Price::Itemid)
                             .integer()
-                            .unsigned()
                             .not_null(),
                     )
                     .col(
                         ColumnDef::new(Price::Userid)
                             .integer()
-                            .unsigned()
                             .not_null(),
                     )
                     .col(

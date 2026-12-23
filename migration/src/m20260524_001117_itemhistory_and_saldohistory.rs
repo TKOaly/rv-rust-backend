@@ -80,31 +80,26 @@ impl MigrationTrait for Migration {
                     .col(
                         ColumnDef::new(Itemhistory::Actionid)
                             .integer()
-                            .unsigned()
                             .not_null(),
                     )
                     .col(
                         ColumnDef::new(Itemhistory::Itemid)
                             .integer()
-                            .unsigned()
                             .not_null(),
                     )
                     .col(
                         ColumnDef::new(Itemhistory::Userid)
                             .integer()
-                            .unsigned()
                             .not_null(),
                     )
                     .col(
                         ColumnDef::new(Itemhistory::Priceid1)
                             .integer()
-                            .unsigned()
                             .not_null(),
                     )
                     .col(
                         ColumnDef::new(Itemhistory::Priceid2)
                             .integer()
-                            .unsigned()
                             .null(),
                     )
                     .col(ColumnDef::new(Itemhistory::Saldhistid).integer().null())
