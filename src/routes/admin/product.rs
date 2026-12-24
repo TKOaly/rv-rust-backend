@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     db::{self, history::PurchaseHistoryProductData, product::Product},
     error::AppError,
+    extractors::AppJson,
     middleware::auth::AuthUser,
     routes::product::{get_product_by_barcode, get_products},
     state::AppState,
@@ -100,7 +101,7 @@ pub fn routes() -> Router<AppState> {
 async fn create_product(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<AddProductRequest>,
+    body: AppJson<AddProductRequest>,
 ) -> impl IntoResponse {
     if let Ok(_product) = db::product::find_by_barcode(&body.barcode, &state.database).await {
         tracing::warn!(
@@ -138,8 +139,20 @@ async fn update_product(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(barcode): Path<String>,
-    body: Json<UpdateProductRequest>,
+    body: AppJson<UpdateProductRequest>,
 ) -> impl IntoResponse {
+    if let UpdateProductRequest {
+        barcode: None,
+        name: None,
+        category_id: None,
+        buy_price: None,
+        sell_price: None,
+        stock: None,
+    } = body.0
+    {
+        return AppError::BadRequest.into_response();
+    }
+
     if let Some(category_id) = body.category_id
         && let Err(_e) = db::category::find_category_by_id(category_id, &state.database).await
     {
@@ -196,7 +209,7 @@ async fn product_buy_in(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(barcode): Path<String>,
-    body: Json<BuyInRequest>,
+    body: AppJson<BuyInRequest>,
 ) -> impl IntoResponse {
     if body.count < 0 || body.buy_price < 0 || body.sell_price < 0 {
         return AppError::BadRequest.into_response();

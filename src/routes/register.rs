@@ -3,6 +3,7 @@ use axum::{Json, Router, extract::State, http::StatusCode, response::IntoRespons
 use crate::{
     db::{self, user::InsertUserData},
     error::AppError,
+    extractors::AppJson,
     routes::user::UserResponse,
     state::AppState,
 };
@@ -11,7 +12,10 @@ pub fn routes() -> Router<AppState> {
     Router::new().route("/", post(register))
 }
 
-async fn register(State(state): State<AppState>, body: Json<InsertUserData>) -> impl IntoResponse {
+async fn register(
+    State(state): State<AppState>,
+    body: AppJson<InsertUserData>,
+) -> impl IntoResponse {
     if db::user::find_user_by_username(&body.username, &state.database)
         .await
         .is_ok()

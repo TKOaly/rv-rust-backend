@@ -222,7 +222,7 @@ async fn buy_in_invalid_request() {
             .json(missing)
             .send()
             .await;
-        assert_eq!(res.status, 422, "should fail when {field} is missing");
+        assert_eq!(res.status, 400, "should fail when {field} is missing");
 
         let mut negative = buy_in_body();
         negative[field] = json!(-1);
@@ -250,13 +250,10 @@ async fn buy_in_changes_stock() {
         .json(buy_in_body())
         .send()
         .await;
-
     res.assert_status(200);
     assert_eq!(res.i64("stock"), initial + 1);
     assert_eq!(
-        app.get_product(BARCODE).await["product"]["stock"]
-            .as_i64()
-            .unwrap(),
+        app.get_product(BARCODE).await["stock"].as_i64().unwrap(),
         initial + 1
     );
 }

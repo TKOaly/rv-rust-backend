@@ -4,6 +4,7 @@ use serde::Serialize;
 use crate::{
     db::{self, user::Role},
     error::AppError,
+    extractors::AppJson,
     middleware::auth::generate_token,
     routes::auth::{LoginRequest, LoginRfidRequest},
     state::AppState,
@@ -22,7 +23,7 @@ pub fn routes() -> Router<AppState> {
         .route("/rfid", post(rfid))
 }
 
-async fn login(State(state): State<AppState>, body: Json<LoginRequest>) -> impl IntoResponse {
+async fn login(State(state): State<AppState>, body: AppJson<LoginRequest>) -> impl IntoResponse {
     let logged_in_from_rv_terminal = body
         .rv_terminal_secret
         .as_deref()
@@ -79,7 +80,7 @@ async fn login(State(state): State<AppState>, body: Json<LoginRequest>) -> impl 
     }))
 }
 
-async fn rfid(State(state): State<AppState>, body: Json<LoginRfidRequest>) -> impl IntoResponse {
+async fn rfid(State(state): State<AppState>, body: AppJson<LoginRfidRequest>) -> impl IntoResponse {
     let logged_in_from_rv_terminal = match body.rv_terminal_secret.as_deref() {
         Some(s) => s == state.config.rv_terminal_secret,
         None => {

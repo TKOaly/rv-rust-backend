@@ -123,7 +123,7 @@ async fn create_category_invalid_parameters() {
         .json(json!({"abcd": 1}))
         .send()
         .await
-        .assert_status(422);
+        .assert_error(400, "bad_request");
 }
 
 #[tokio::test]

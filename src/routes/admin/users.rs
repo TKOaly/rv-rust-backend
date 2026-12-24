@@ -14,6 +14,7 @@ use crate::{
         user::{UpdateUserData, User},
     },
     error::AppError,
+    extractors::AppJson,
     middleware::auth::AuthUser,
     routes::{
         history::{
@@ -200,7 +201,7 @@ async fn change_user_password(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(user_id): Path<i32>,
-    body: Json<PasswordChangeRequest>,
+    body: AppJson<PasswordChangeRequest>,
 ) -> impl IntoResponse {
     let user =
         match db::user::update_user(user_id, body.0.into(), &state.config, &state.database).await {
@@ -221,7 +222,7 @@ async fn change_user_role(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(user_id): Path<i32>,
-    body: Json<RoleChangeRequest>,
+    body: AppJson<RoleChangeRequest>,
 ) -> impl IntoResponse {
     let user =
         match db::user::update_user(user_id, body.0.into(), &state.config, &state.database).await {
@@ -245,7 +246,7 @@ async fn set_saldo(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(user_id): Path<i32>,
-    body: Json<SetSaldoRequest>,
+    body: AppJson<SetSaldoRequest>,
 ) -> impl IntoResponse {
     let user =
         match db::user::update_user(user_id, body.0.into(), &state.config, &state.database).await {

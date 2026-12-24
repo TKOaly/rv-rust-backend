@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     db::{self, category::Category},
     error::{AppError, Result},
+    extractors::AppJson,
     middleware::auth::AuthUser,
     state::AppState,
 };
@@ -47,7 +48,7 @@ async fn get_categories(
 async fn create_category(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<Category>,
+    body: AppJson<Category>,
 ) -> impl IntoResponse {
     match db::category::insert_category(body.0, &state.database).await {
         Ok(category) => {

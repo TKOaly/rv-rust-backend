@@ -13,6 +13,7 @@ use crate::{
         product::{Product, PurchaseEvent},
     },
     error::AppError,
+    extractors::AppJson,
     middleware::auth::AuthUser,
     state::AppState,
 };
@@ -58,7 +59,7 @@ pub fn routes() -> Router<AppState> {
 async fn search(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<SearchRequest>,
+    body: AppJson<SearchRequest>,
 ) -> impl IntoResponse {
     match db::product::search_products(&body.query, &state.database).await {
         Ok(products) => {
@@ -138,7 +139,7 @@ async fn purchase_product(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(barcode): Path<String>,
-    body: Json<PurchaseRequest>,
+    body: AppJson<PurchaseRequest>,
 ) -> impl IntoResponse {
     let user = match db::user::find_user_by_id(auth.user_id, &state.database).await {
         Ok(u) => u,
