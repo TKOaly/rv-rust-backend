@@ -112,14 +112,26 @@ async fn create_product(
         return AppError::IdentifierTaken("Barcode already in use.".to_string()).into_response();
     }
 
-    if let Err(_e) = db::category::find_category_by_id(body.category_id, &state.database).await {
-        tracing::warn!(
-            "User with id {} tried to create product of unknown category {} as admin",
-            auth.user_id,
-            body.category_id,
-        );
-        return AppError::IdentifierTaken("Referenced category not found.".to_string())
-            .into_response();
+    match db::category::find_category_by_id(body.category_id, &state.database).await {
+        Ok(Some(_)) => (),
+        Ok(None) => {
+            tracing::error!(
+                "User with id {} tried to create product of nonexistent category {} as admin",
+                auth.user_id,
+                body.category_id,
+            );
+            return AppError::InvalidReference("Referenced category does not exist.".to_string())
+                .into_response();
+        }
+        Err(_e) => {
+            tracing::error!(
+                "User with id {} tried to create product of unknown category {} as admin",
+                auth.user_id,
+                body.category_id,
+            );
+            return AppError::IdentifierTaken("Referenced category not found.".to_string())
+                .into_response();
+        }
     }
 
     match db::product::insert_product(body.0, auth.user_id, &state.database).await {

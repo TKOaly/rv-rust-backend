@@ -253,7 +253,9 @@ async fn buy_in_changes_stock() {
     res.assert_status(200);
     assert_eq!(res.i64("stock"), initial + 1);
     assert_eq!(
-        app.get_product(BARCODE).await["stock"].as_i64().unwrap(),
+        app.get_product(BARCODE).await["product"]["stock"]
+            .as_i64()
+            .unwrap(),
         initial + 1
     );
 }
