@@ -79,11 +79,13 @@ async fn create_product_persists_and_returns_it() {
         .await;
     res.assert_status(201);
 
-    //TODO: get from db not request
-    for product in [&res.body["product"], &app.get_product(NEW_BARCODE).await] {
+    for product in [&res.body, &app.get_product(NEW_BARCODE).await["product"]] {
         assert_eq!(product["barcode"], NEW_BARCODE);
         assert_eq!(product["name"], "Opossumin lihaa");
         assert_eq!(product["category"]["categoryId"], CATEGORY);
+        assert_eq!(product["buyPrice"], 367);
+        assert_eq!(product["sellPrice"], 370);
+        assert_eq!(product["stock"], 1);
     }
 }
 
