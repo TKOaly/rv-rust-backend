@@ -253,7 +253,10 @@ pub async fn update_product(
         )
         .one(&txn)
         .await?
-        .ok_or_else(|| AppError::Internal(anyhow::anyhow!("Cannot find product price")))?;
+        .ok_or_else(|| {
+            tracing::info!("Cannot find product price");
+            AppError::NotFound("Product does not exists".to_string())
+        })?;
 
     let item = price
         .find_related(rvitem::Entity)
@@ -630,10 +633,8 @@ pub async fn buy_in(
         .one(&txn)
         .await?
         .ok_or_else(|| {
-            AppError::Internal(anyhow::format_err!(
-                "Cannot product by barcode {} from database",
-                barcode
-            ))
+            tracing::info!("Cannot find product by barcode {} from database", barcode);
+            AppError::NotFound("Product does not exists".to_string())
         })?;
 
     let new_stock = price.count + stock;
