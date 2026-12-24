@@ -242,17 +242,26 @@ async fn products_purchase_history(
     Extension(auth): Extension<AuthUser>,
     Path(barcode): Path<String>,
 ) -> impl IntoResponse {
-    match db::history::find_purchase_history_by_barcode(&barcode, &state.database).await {
-        Ok(purchases) => {
-            tracing::info!(
-                "User with id {} fetched purchases for product with barcode {}",
-                auth.user_id,
-                barcode
-            );
-            Json(PurchasesResponse { purchases }).into_response()
-        }
-        Err(e) => e.into_response(),
+    let purchases =
+        match db::history::find_purchase_history_by_barcode(&barcode, &state.database).await {
+            Ok(purchases) => {
+                tracing::info!(
+                    "User with id {} fetched purchases for product with barcode {}",
+                    auth.user_id,
+                    barcode
+                );
+                purchases
+            }
+            Err(e) => {
+                return e.into_response();
+            }
+        };
+
+    if purchases.len() == 0 {
+        return AppError::NotFound("No one has bought product".to_string()).into_response();
     }
+
+    Json(PurchasesResponse { purchases }).into_response()
 }
 
 async fn product_purchase_history_event(
