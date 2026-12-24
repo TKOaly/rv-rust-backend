@@ -153,7 +153,7 @@ async fn modify_only_some_fields_returns_and_persists() {
         .send()
         .await;
     res.assert_status(200);
-    assert_eq!(res.body["product"]["buyPrice"], 5000);
+    assert_eq!(res.body["buyPrice"], 5000);
 
     let product = &app.get_product(BARCODE).await["product"];
     assert_eq!(product["buyPrice"], 5000);

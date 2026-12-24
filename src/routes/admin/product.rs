@@ -165,16 +165,30 @@ async fn update_product(
         return AppError::BadRequest.into_response();
     }
 
-    if let Some(category_id) = body.category_id
-        && let Err(_e) = db::category::find_category_by_id(category_id, &state.database).await
-    {
-        tracing::warn!(
-            "User with id {} tried to modify product of unknown category {} as admin",
-            auth.user_id,
-            category_id,
-        );
-        return AppError::IdentifierTaken("Referenced category not found.".to_string())
-            .into_response();
+    if let Some(category_id) = body.category_id {
+        match db::category::find_category_by_id(category_id, &state.database).await {
+            Ok(Some(_)) => (),
+            Ok(None) => {
+                tracing::error!(
+                    "User with id {} tried to create product of nonexistent category {} as admin",
+                    auth.user_id,
+                    category_id
+                );
+                return AppError::InvalidReference(
+                    "Referenced category does not exist.".to_string(),
+                )
+                .into_response();
+            }
+            Err(_e) => {
+                tracing::error!(
+                    "User with id {} tried to create product of unknown category {} as admin",
+                    auth.user_id,
+                    category_id
+                );
+                return AppError::IdentifierTaken("Referenced category not found.".to_string())
+                    .into_response();
+            }
+        }
     }
 
     match db::product::update_product(&barcode, body.0, auth.user_id, &state.database).await {
