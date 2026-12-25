@@ -15,7 +15,7 @@ async fn get_user_by_username_found() {
     let app = TestApp::new().await;
     let res = lookup(&app, "getUserByUsername", "normal_user").await;
     res.assert_status(200);
-    assert_eq!(res.body["user"]["username"], "normal_user");
+    assert_eq!(res.body["username"], "normal_user");
 }
 
 #[tokio::test]
@@ -23,16 +23,15 @@ async fn get_user_by_email_found() {
     let app = TestApp::new().await;
     let res = lookup(&app, "getUserByEmail", "user@example.com").await;
     res.assert_status(200);
-    assert_eq!(res.body["user"]["email"], "user@example.com");
+    assert_eq!(res.body["email"], "user@example.com");
 }
 
 #[tokio::test]
 async fn get_user_by_full_name_found() {
     let app = TestApp::new().await;
-    // the space must be percent-encoded in a real URI
     let res = lookup(&app, "getUserByFullName", "John%20Doe").await;
     res.assert_status(200);
-    assert_eq!(res.body["user"]["name"], "John Doe"); // ADJUST: may be "fullName" in the Rust API
+    assert_eq!(res.body["fullName"], "John Doe");
 }
 
 #[tokio::test]
