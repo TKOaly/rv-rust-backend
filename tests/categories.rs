@@ -13,7 +13,7 @@ auth_tests! {
 async fn list_returns_all_categories() {
     let app = TestApp::new().await;
     app.get(BASE)
-        .auth(Auth::User)
+        .auth(Auth::UserTerminal)
         .send()
         .await
         .assert_status(200);
@@ -23,7 +23,7 @@ async fn list_returns_all_categories() {
 async fn get_by_id_returns_category() {
     let app = TestApp::new().await;
     app.get(format!("{BASE}/21"))
-        .auth(Auth::User)
+        .auth(Auth::UserTerminal)
         .send()
         .await
         .assert_status(200);
@@ -33,7 +33,7 @@ async fn get_by_id_returns_category() {
 async fn get_by_id_404_on_nonexistent() {
     let app = TestApp::new().await;
     app.get(format!("{BASE}/548"))
-        .auth(Auth::User)
+        .auth(Auth::UserTerminal)
         .send()
         .await
         .assert_error(404, "not_found");
