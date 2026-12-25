@@ -16,5 +16,5 @@ struct LoginRequest {
     username: String,
     password: String,
     rv_terminal_secret: Option<String>,
-    password_reset: bool,
+    password_reset: Option<bool>,
 }

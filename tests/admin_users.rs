@@ -4,7 +4,6 @@ use common::*;
 use serde_json::json;
 
 const BASE: &str = "/api/v1/admin/users";
-/// Fixture id of `normal_user` (== `USER_ID`).
 const NORMAL_USER: i64 = 1;
 const MISSING_USER: i64 = 99;
 

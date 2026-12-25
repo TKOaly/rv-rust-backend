@@ -139,12 +139,21 @@ async fn find_users_purchase_history(
     State(state): State<AppState>,
     Path(user_id): Path<i32>,
 ) -> impl IntoResponse {
-    match db::history::find_purchase_history_by_user_id(user_id, &state.database).await {
-        Ok(purchases) => Ok(Json(PurchaseHistoryResponse { purchases })),
-        Err(_) => Err(AppError::NotFound(
+    let Ok(purchases) =
+        db::history::find_purchase_history_by_user_id(user_id, &state.database).await
+    else {
+        return Err(AppError::NotFound(
             "Purchase user do not have purchases".to_string(),
-        )),
+        ));
+    };
+
+    if purchases.len() == 0 {
+        return Err(AppError::NotFound(
+            "User do not have bought any products".to_string(),
+        ));
     }
+
+    Ok(Json(PurchaseHistoryResponse { purchases }))
 }
 
 async fn find_users_purchase_history_with_id(
@@ -170,12 +179,20 @@ async fn find_users_deposit_history(
     State(state): State<AppState>,
     Path(user_id): Path<i32>,
 ) -> impl IntoResponse {
-    match db::history::find_deposit_history_by_user_id(user_id, &state.database).await {
-        Ok(deposits) => Ok(Json(DepositHistoryResponse { deposits })),
-        Err(_) => Err(AppError::NotFound(
+    let Ok(deposits) = db::history::find_deposit_history_by_user_id(user_id, &state.database).await
+    else {
+        return Err(AppError::NotFound(
             "User do not have deposited money".to_string(),
-        )),
+        ));
+    };
+
+    if deposits.len() == 0 {
+        return Err(AppError::NotFound(
+            "User has not deposited money".to_string(),
+        ));
     }
+
+    Ok(Json(DepositHistoryResponse { deposits }))
 }
 
 async fn find_users_deposit_history_with_id(

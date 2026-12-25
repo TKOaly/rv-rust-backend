@@ -82,12 +82,12 @@ pub async fn build_router(state: AppState) -> Router {
 
 pub async fn create_app() -> (Router, TcpListener) {
     dotenv::dotenv().ok();
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .json()
-        .with_span_events(fmt::format::FmtSpan::FULL)
-        .init();
+    // let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    // tracing_subscriber::fmt()
+    //     .with_env_filter(filter)
+    //     .json()
+    //     .with_span_events(fmt::format::FmtSpan::FULL)
+    //     .init();
 
     let config = AppConfig::from_env();
     let state = AppState::new(&config).await;
