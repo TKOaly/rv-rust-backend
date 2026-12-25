@@ -287,7 +287,7 @@ async fn buy_in_changes_buy_and_sell_price() {
 #[tokio::test]
 async fn product_purchase_history() {
     let app = TestApp::new().await;
-    app.get(history_url(BARCODE))
+    app.get(history_url("6417901011105"))
         .auth(Auth::AdminTerminal)
         .send()
         .await
