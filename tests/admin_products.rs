@@ -197,7 +197,7 @@ async fn modify_product_rejects_bad_bodies() {
             .send()
             .await;
         assert_eq!(res.status, 400, "{label}: {}", res.body);
-        assert_eq!(res.body["error_code"], "bad_request", "{label}");
+        assert_eq!(res.body["error"], "bad_request", "{label}");
     }
 }
 
