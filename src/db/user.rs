@@ -209,10 +209,8 @@ pub async fn find_user_by_id(user_id: i32, db: &DatabaseConnection) -> Result<Us
         .one(db)
         .await?
         .ok_or_else(|| {
-            AppError::Internal(anyhow::format_err!(
-                "Cannot find user by id {} from database",
-                user_id
-            ))
+            tracing::error!("Cannot find user by id {user_id} from database");
+            AppError::NotFound("User does not exist".to_string())
         })?;
 
     Ok(result.into())
@@ -449,10 +447,8 @@ pub async fn update_user(
     let mut user: rvperson::ActiveModel = match user {
         Some(u) => u.into(),
         None => {
-            return Err(AppError::Internal(anyhow::format_err!(
-                "Cannot find user by user_id {}",
-                user_id
-            )));
+            tracing::error!("Cannot find user by id {user_id} from database");
+            return Err(AppError::NotFound("User does not exist".to_string()));
         }
     };
 

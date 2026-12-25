@@ -18,7 +18,7 @@ access_tests! {
     list:             GET  BASE;
     get:              GET  url(NORMAL_USER);
     change_password:  POST sub(NORMAL_USER, "changePassword"), json!({"password": "lol"});
-    change_role:      POST sub(NORMAL_USER, "changeRole"), json!({"role": "ADMIN"});
+    change_role:      POST sub(NORMAL_USER, "changeRole"), json!({"role": "Admin"});
     deposit_history:  GET  sub(NORMAL_USER, "depositHistory");
     purchase_history: GET  sub(NORMAL_USER, "purchaseHistory");
 }
@@ -61,7 +61,7 @@ async fn change_password() {
         .json(json!({"password": "lol"}))
         .send()
         .await
-        .assert_status(200);
+        .assert_status(204);
 
     let login = app
         .post("/api/v2/authenticate")
@@ -99,18 +99,20 @@ async fn change_role_returns_and_persists_new_role() {
     let res = app
         .post(sub(NORMAL_USER, "changeRole"))
         .auth(Auth::AdminTerminal)
-        .json(json!({"role": "ADMIN"}))
+        .json(json!({"role": "Admin"}))
         .send()
         .await;
+
     res.assert_status(200);
-    assert_eq!(res.body["role"], "ADMIN");
+    assert_eq!(res.body["role"], "Admin");
 
     let updated = app
         .get(url(NORMAL_USER))
         .auth(Auth::AdminTerminal)
         .send()
         .await;
-    assert_eq!(updated.body["user"]["role"], "ADMIN");
+
+    assert_eq!(updated.body["role"], "Admin");
 }
 
 #[tokio::test]
@@ -118,7 +120,7 @@ async fn change_role_nonexistent_user() {
     let app = TestApp::new().await;
     app.post(sub(MISSING_USER, "changeRole"))
         .auth(Auth::AdminTerminal)
-        .json(json!({"role": "ADMIN"}))
+        .json(json!({"role": "Admin"}))
         .send()
         .await
         .assert_error(404, "not_found");
@@ -139,7 +141,7 @@ async fn change_role_rejects_bad_bodies() {
             .send()
             .await;
         assert_eq!(res.status, 400, "{label}: {}", res.body);
-        assert_eq!(res.body["error_code"], "bad_request", "{label}");
+        assert_eq!(res.body["error"], "bad_request", "{label}");
     }
 }
 
