@@ -96,7 +96,7 @@ async fn login_invalid_parameters() {
     for (label, body) in cases {
         let res = login(&app, body).await;
         assert_eq!(res.status, 400, "{label}: {}", res.body);
-        assert_eq!(res.body["error_code"], "bad_request", "{label}");
+        assert_eq!(res.body["error"], "bad_request", "{label}");
     }
 }
 
@@ -148,7 +148,7 @@ async fn rfid_valid_with_old_hash_returns_token() {
     let app = TestApp::new().await;
     let res = rfid_login(&app, "4321").await;
     res.assert_status(200);
-    assert_eq!(claims(&res).sub, "4") // belongs to user_3, see FIXTURES.md
+    assert_eq!(claims(&res).sub, "4") // belongs to user_3
 }
 
 #[tokio::test]

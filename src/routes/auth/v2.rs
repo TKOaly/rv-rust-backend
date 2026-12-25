@@ -89,13 +89,13 @@ async fn rfid(State(state): State<AppState>, body: AppJson<LoginRfidRequest>) ->
         Some(s) => s == state.config.rv_terminal_secret,
         None => {
             tracing::warn!("Rfid login failed, rv_terminal_secret not included");
-            return Err(AppError::NotAuthorized);
+            return Err(AppError::InvalidToken);
         }
     };
 
     if !logged_in_from_rv_terminal {
         tracing::warn!("Rfid login failed, rv_terminal_secret not included");
-        return Err(AppError::NotAuthorized);
+        return Err(AppError::InvalidToken);
     }
 
     let user = match db::user::find_by_rfid(&body.rfid, &state.config, &state.database).await? {
