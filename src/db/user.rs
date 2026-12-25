@@ -28,6 +28,15 @@ pub enum Role {
     Inactive,
 }
 
+impl Role {
+    pub fn is_valid(role: &str) -> bool {
+        matches!(
+            role.to_ascii_lowercase().as_str(),
+            "admin" | "user" | "inactive"
+        )
+    }
+}
+
 impl From<i32> for Role {
     fn from(id: i32) -> Self {
         match id {

@@ -11,7 +11,7 @@ use crate::{
     config::AppConfig,
     db::{
         self,
-        user::{UpdateUserData, User},
+        user::{Role, UpdateUserData, User},
     },
     error::AppError,
     extractors::AppJson,
@@ -241,6 +241,11 @@ async fn change_user_role(
     Path(user_id): Path<i32>,
     body: AppJson<RoleChangeRequest>,
 ) -> impl IntoResponse {
+    if !Role::is_valid(&body.role) {
+        tracing::info!("{} is not valid role", body.role);
+        return Err(AppError::BadRequest);
+    }
+
     let user =
         match db::user::update_user(user_id, body.0.into(), &state.config, &state.database).await {
             Ok(u) => u,
