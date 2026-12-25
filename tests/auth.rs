@@ -82,7 +82,7 @@ async fn bad_credentials_are_all_401_invalid_credentials() {
     for (label, body) in cases {
         let res = login(&app, body).await;
         assert_eq!(res.status, 401, "{label}: {}", res.body);
-        assert_eq!(res.body["error_code"], "invalid_credentials", "{label}");
+        assert_eq!(res.body["error"], "invalid_credentials", "{label}");
     }
 }
 

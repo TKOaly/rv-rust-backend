@@ -29,7 +29,11 @@ async fn login(State(state): State<AppState>, body: AppJson<LoginRequest>) -> im
         .as_deref()
         .map_or(false, |s| s == state.config.rv_terminal_secret);
 
-    let user = db::user::find_user_by_username(&body.username, &state.database).await?;
+    let Ok(user) = db::user::find_user_by_username(&body.username, &state.database).await else {
+        return Err(AppError::InvalidCredentials(
+            "Invalid username or password".to_string(),
+        ));
+    };
 
     if user.role == Role::Inactive {
         tracing::warn!(
