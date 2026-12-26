@@ -276,7 +276,7 @@ impl TestApp {
     }
 
     pub async fn get_user_info(&self, id: i64) -> Value {
-        self.get(format!("/api/v1/user/{id}"))
+        self.get(format!("/api/v1/admin/users/{id}"))
             .auth(Auth::AdminTerminal)
             .send()
             .await
@@ -284,7 +284,9 @@ impl TestApp {
     }
 
     pub async fn get_user_balance(&self, id: i64) -> i64 {
-        self.get_user_info(id).await["saldo"].as_i64().unwrap()
+        self.get_user_info(id).await["moneyBalance"]
+            .as_i64()
+            .unwrap()
     }
 
     pub async fn set_user_balance(&self, id: i64, balance: i64) {

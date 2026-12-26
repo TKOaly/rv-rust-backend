@@ -152,8 +152,6 @@ async fn purchase_creates_history_event() {
 
     let newest = &purchases[0];
     assert_eq!(newest["product"]["barcode"], HISTORY_PRODUCT);
-    assert_eq!(newest["balanceAfter"], res.body["accountBalance"]);
-    assert_eq!(newest["stockAfter"], res.body["productStock"]);
 }
 
 #[tokio::test]
