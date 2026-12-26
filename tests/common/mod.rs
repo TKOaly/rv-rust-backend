@@ -3,18 +3,23 @@
 use axum::http::Method;
 use migration::Migrator;
 use rv_rust_backend::{app, db::seed, middleware::auth::generate_token};
-use sea_orm::{ConnectOptions, Database};
+use sea_orm::{ConnectOptions, ConnectionTrait, Database};
 use sea_orm_migration::MigratorTrait;
 use serde_json::{Value, json};
 use tokio::{
     sync::{Mutex, MutexGuard},
     task::JoinHandle,
 };
+use uuid::Uuid;
 
 static DB_LOCK: Mutex<()> = Mutex::const_new(());
 
 fn database_url() -> String {
     std::env::var("DATABASE_URL").expect("database url must be set")
+}
+
+fn database_name() -> String {
+    std::env::var("POSTGRES_DB").expect("database name must be set")
 }
 
 pub fn jwt_secret() -> String {
@@ -80,6 +85,37 @@ fn admin_terminal_token() -> String {
     let jwt_secret = jwt_secret();
     let jwt_expiry = jwt_expiry();
     generate_token(2, true, &jwt_secret, jwt_expiry).unwrap()
+}
+
+fn database_server_url() -> String {
+    let base_url = database_url();
+    let (server, _) = base_url.rsplit_once('/').expect("invalid database url");
+    server.to_string()
+}
+
+async fn execute_admin(sql: &str) {
+    let admin_url = format!("{}/{}", database_server_url(), database_name());
+    let mut opt = ConnectOptions::new(admin_url);
+    opt.sqlx_logging(false);
+    Database::connect(opt)
+        .await
+        .expect("cannot connect to postgres")
+        .execute_unprepared(sql)
+        .await
+        .expect("cannot execute admin query");
+}
+
+pub async fn create_test_db() -> (String, String) {
+    let name = format!("test_{}", Uuid::new_v4().simple());
+    let url = format!("{}/{}", database_server_url(), name);
+
+    execute_admin(&format!(r#"CREATE DATABASE "{name}""#)).await;
+
+    (name, url)
+}
+
+pub async fn drop_test_db(name: &str) {
+    execute_admin(&format!(r#"DROP DATABASE "{name}" WITH (FORCE)"#)).await;
 }
 
 #[derive(Debug)]
@@ -189,21 +225,43 @@ pub struct TestApp {
     base_url: String,
     client: reqwest::Client,
     server: JoinHandle<()>,
-    _guard: MutexGuard<'static, ()>,
+    db_name: String,
 }
 
 impl Drop for TestApp {
     fn drop(&mut self) {
         self.server.abort();
+
+        let db_name = self.db_name.clone();
+        let result = std::thread::spawn(move || {
+            tokio::runtime::Runtime::new()
+                .expect("cannot create runtime")
+                .block_on(async {
+                    let _guard = DB_LOCK.lock().await;
+                    drop_test_db(&db_name).await;
+                })
+        })
+        .join();
+
+        if result.is_err() {
+            eprintln!("cannot drop test database");
+        }
     }
 }
 
 impl TestApp {
     pub async fn new() -> Self {
         dotenv::dotenv().ok();
-        let guard = DB_LOCK.lock().await;
 
-        let mut opt = ConnectOptions::new(database_url());
+        let guard = DB_LOCK.lock().await;
+        let (db_name, db_url) = create_test_db().await;
+        unsafe {
+            std::env::set_var("DATABASE_URL", &db_url);
+        }
+        let (app, listener) = app::create_app().await;
+        drop(guard);
+
+        let mut opt = ConnectOptions::new(db_url);
         opt.sqlx_logging(false);
         let db = Database::connect(opt)
             .await
@@ -212,7 +270,6 @@ impl TestApp {
         Migrator::fresh(&db).await.expect("migrations failed");
         seed::run(&db).await.expect("seeding failed");
 
-        let (app, listener) = app::create_app().await;
         let addr = listener.local_addr().expect("listener has a local address");
         let server = tokio::spawn(async move { app::serve(app, listener).await });
 
@@ -220,7 +277,7 @@ impl TestApp {
             base_url: format!("http://{}", addr),
             client: reqwest::Client::new(),
             server,
-            _guard: guard,
+            db_name,
         }
     }
 
