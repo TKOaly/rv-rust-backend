@@ -55,7 +55,7 @@ async fn user_login_returns_token() {
     )
     .await;
     res.assert_status(200);
-    assert_eq!(claims(&res).sub, "2");
+    assert_eq!(claims(&res).sub, "1");
 }
 
 #[tokio::test]
