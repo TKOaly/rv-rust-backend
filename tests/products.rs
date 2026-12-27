@@ -7,6 +7,7 @@ const BASE: &str = "/api/v1/products";
 const BUYABLE: &str = "8855702006834";
 const HISTORY_PRODUCT: &str = "6417901011105";
 const NEGATIVE_STOCK_PRODUCT: &str = "6415600025300";
+const NEGATIVE_PRICE_PRODUCT: &str = "86715517";
 const MISSING_PRODUCT: &str = "1234567890123";
 
 fn url(barcode: &str) -> String {
@@ -36,7 +37,7 @@ async fn purchase(app: &TestApp, barcode: &str, count: Value, auth: Auth) -> Res
         .await
 }
 
-async fn ret(app: &TestApp, barcode: &str, auth: Auth) -> Response {
+async fn return_product(app: &TestApp, barcode: &str, auth: Auth) -> Response {
     app.post(format!("{}/return", url(barcode)))
         .auth(auth)
         .send()
@@ -183,6 +184,23 @@ async fn purchase_allowed_with_negative_stock() {
 }
 
 #[tokio::test]
+async fn purchase_allowed_with_negative_price() {
+    let app = TestApp::new().await;
+    let (old_stock, price) = product_stock_and_price(&app, NEGATIVE_PRICE_PRODUCT).await;
+    assert!(
+        price < 0,
+        "fixture: {NEGATIVE_PRICE_PRODUCT} price must be negative"
+    );
+
+    purchase(&app, NEGATIVE_PRICE_PRODUCT, json!(1), Auth::UserTerminal)
+        .await
+        .assert_status(200);
+
+    let (new_stock, _) = product_stock_and_price(&app, NEGATIVE_STOCK_PRODUCT).await;
+    assert_eq!(new_stock, old_stock - 1);
+}
+
+#[tokio::test]
 async fn purchase_nonexistent_product_404() {
     let app = TestApp::new().await;
     purchase(&app, MISSING_PRODUCT, json!(1), Auth::UserTerminal)
@@ -224,7 +242,7 @@ async fn return_restores_balance_and_stock() {
     purchase(&app, BUYABLE, json!(1), Auth::UserTerminal)
         .await
         .assert_status(200);
-    ret(&app, BUYABLE, Auth::UserTerminal)
+    return_product(&app, BUYABLE, Auth::UserTerminal)
         .await
         .assert_status(200);
 
@@ -241,10 +259,10 @@ async fn returning_twice_restores_twice() {
     purchase(&app, BUYABLE, json!(2), Auth::UserTerminal)
         .await
         .assert_status(200);
-    ret(&app, BUYABLE, Auth::UserTerminal)
+    return_product(&app, BUYABLE, Auth::UserTerminal)
         .await
         .assert_status(200);
-    ret(&app, BUYABLE, Auth::UserTerminal)
+    return_product(&app, BUYABLE, Auth::UserTerminal)
         .await
         .assert_status(200);
 
@@ -255,7 +273,7 @@ async fn returning_twice_restores_twice() {
 #[tokio::test]
 async fn return_nonexistent_product_403() {
     let app = TestApp::new().await;
-    ret(&app, MISSING_PRODUCT, Auth::UserTerminal)
+    return_product(&app, MISSING_PRODUCT, Auth::UserTerminal)
         .await
         .assert_status(403);
 }
@@ -263,7 +281,7 @@ async fn return_nonexistent_product_403() {
 #[tokio::test]
 async fn return_without_recent_purchases_403() {
     let app = TestApp::new().await;
-    ret(&app, BUYABLE, Auth::UserTerminal)
+    return_product(&app, BUYABLE, Auth::UserTerminal)
         .await
         .assert_status(403);
 }
@@ -274,14 +292,14 @@ async fn return_after_already_returned_changes_nothing() {
     purchase(&app, BUYABLE, json!(1), Auth::UserTerminal)
         .await
         .assert_status(200);
-    ret(&app, BUYABLE, Auth::UserTerminal)
+    return_product(&app, BUYABLE, Auth::UserTerminal)
         .await
         .assert_status(200);
 
     let old_balance = app.get_user_balance(1).await;
     let (old_stock, _) = product_stock_and_price(&app, BUYABLE).await;
 
-    ret(&app, BUYABLE, Auth::UserTerminal)
+    return_product(&app, BUYABLE, Auth::UserTerminal)
         .await
         .assert_status(403);
 
@@ -295,5 +313,5 @@ async fn return_fails_if_not_logged_in_from_terminal() {
     purchase(&app, BUYABLE, json!(1), Auth::UserTerminal)
         .await
         .assert_status(200);
-    ret(&app, BUYABLE, Auth::User).await.assert_status(403);
+    return_product(&app, BUYABLE, Auth::User).await.assert_status(403);
 }
