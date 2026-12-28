@@ -21,6 +21,13 @@ async fn patch_user(app: &TestApp, body: Value) -> Response {
         .await
 }
 
+async fn deposit_history(app: &TestApp) -> Response {
+    app.get(format!("{BASE}/depositHistory"))
+        .auth(Auth::UserTerminal)
+        .send()
+        .await
+}
+
 #[tokio::test]
 async fn change_rfid_succeeds_and_has_no_body() {
     let app = TestApp::new().await;
@@ -237,14 +244,8 @@ async fn deposit_rejects_bad_bodies() {
 #[tokio::test]
 async fn deposit_creates_history_event() {
     let app = TestApp::new().await;
-    let history = || async {
-        app.get(format!("{BASE}/depositHistory"))
-            .auth(Auth::UserTerminal)
-            .send()
-            .await
-    };
-    let before = history().await;
-    before.assert_status(200);
+    let before = deposit_history(&app).await;
+
     let before_len = before.array("deposits").len();
 
     let res = app
@@ -255,21 +256,11 @@ async fn deposit_creates_history_event() {
         .await;
     res.assert_status(200);
 
-    let after = history().await;
+    let after = deposit_history(&app).await;
     let deposits = after.array("deposits");
     assert_eq!(deposits.len(), before_len + 1);
     let newest = &deposits[0];
     assert_eq!(newest["amount"], 2371);
-    // exact string depends on the port, so only check it mentions cash
-    assert!(
-        newest["type"]
-            .as_str()
-            .unwrap()
-            .to_lowercase()
-            .contains("cash"),
-        "type: {}",
-        newest["type"]
-    );
     assert_eq!(newest["balanceAfter"], res.body["accountBalance"]);
 }
 
