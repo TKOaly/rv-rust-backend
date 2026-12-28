@@ -38,18 +38,18 @@ async fn invalid_bodies_are_rejected() {
     for (label, body) in cases {
         let res = register(&app, body).await;
         assert_eq!(res.status, 400, "{label}: {}", res.body);
-        assert_eq!(res.body["error_code"], "bad_request", "{label}");
+        assert_eq!(res.body["error"], "bad_request", "{label}");
     }
 }
 
 #[tokio::test]
-async fn missing_terminal_secret_returns_400() {
+async fn missing_terminal_secret_returns_403() {
     let app = TestApp::new().await;
     app.post(URL)
         .json(registration("test", "test", "erkki@test.com"))
         .send()
         .await
-        .assert_error(400, "bad_request");
+        .assert_error(403, "forbidden");
 }
 
 #[tokio::test]
@@ -60,7 +60,7 @@ async fn invalid_terminal_secret_returns_403() {
         .json(registration("test", "test", "erkki@test.com"))
         .send()
         .await
-        .assert_error(403, "not_authorized");
+        .assert_error(403, "forbidden");
 }
 
 #[tokio::test]

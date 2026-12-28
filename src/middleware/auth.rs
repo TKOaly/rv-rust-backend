@@ -114,19 +114,24 @@ pub async fn require_rv_terminal_secret(
     req: Request,
     next: Next,
 ) -> Result<Response> {
+    let is_rv_terminal_secret_in_header = req
+        .headers()
+        .get("RV-Terminal-Secret")
+        .is_some_and(|secret| secret.as_bytes() == state.config.rv_terminal_secret.as_bytes());
+
     let (parts, body) = req.into_parts();
 
     let bytes = axum::body::to_bytes(body, usize::MAX)
         .await
-        .map_err(|_| AppError::BadRequest)?;
+        .map_err(|_| AppError::Forbidden)?;
 
-    let logged_in_from_rv_terminal = serde_json::from_slice::<BodyWithRvTerminalSecret>(&bytes)
+    let is_rv_terminal_secret_in_body = serde_json::from_slice::<BodyWithRvTerminalSecret>(&bytes)
         .ok()
         .and_then(|body| body.rv_terminal_secret)
         .map(|secret| secret == state.config.rv_terminal_secret)
         .unwrap_or(false);
 
-    if !logged_in_from_rv_terminal {
+    if !(is_rv_terminal_secret_in_header || is_rv_terminal_secret_in_body) {
         return Err(AppError::Forbidden);
     }
 

@@ -16,6 +16,16 @@ async fn register(
     State(state): State<AppState>,
     body: AppJson<InsertUserData>,
 ) -> impl IntoResponse {
+    if body.username.len() < 1 {
+        tracing::warn!("Failed to register new user, no username");
+        return  AppError::BadRequest.into_response();
+    }
+
+    if body.password.len() < 1 {
+        tracing::warn!("Failed to register new user, no password");
+        return  AppError::BadRequest.into_response();
+    }
+
     if db::user::find_user_by_username(&body.username, &state.database)
         .await
         .is_ok()
