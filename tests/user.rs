@@ -158,7 +158,7 @@ async fn modify_rejects_taken_identifiers() {
     for (label, body) in cases {
         let res = patch_user(&app, body).await;
         assert_eq!(res.status, 409, "{label}: {}", res.body);
-        assert_eq!(res.body["error_code"], "identifier_taken", "{label}");
+        assert_eq!(res.body["error"], "identifier_taken", "{label}");
     }
 }
 
@@ -172,7 +172,7 @@ async fn modify_rejects_bad_bodies() {
     for (label, body) in cases {
         let res = patch_user(&app, body).await;
         assert_eq!(res.status, 400, "{label}: {}", res.body);
-        assert_eq!(res.body["error_code"], "bad_request", "{label}");
+        assert_eq!(res.body["error"], "bad_request", "{label}");
     }
 }
 
