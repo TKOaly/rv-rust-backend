@@ -541,7 +541,7 @@ pub async fn deposit(
     let inserted_saldo_history = saldo_history.insert(&txn).await?;
 
     let action_id = match deposit_type {
-        "bank" => Actions::DepositedMoneyBankTransfer,
+        "banktransfer" => Actions::DepositedMoneyBankTransfer,
         "cash" => Actions::DepositedMoneyCash,
         _ => {
             return Err(AppError::Internal(anyhow!(format!(
