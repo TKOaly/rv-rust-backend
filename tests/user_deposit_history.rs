@@ -13,7 +13,7 @@ auth_tests! {
 async fn returns_user_deposit_history() {
     let app = TestApp::new().await;
     app.get(BASE)
-        .auth(Auth::User)
+        .auth(Auth::UserTerminal)
         .send()
         .await
         .assert_status(200);
@@ -23,7 +23,7 @@ async fn returns_user_deposit_history() {
 async fn returns_single_deposit_by_id() {
     let app = TestApp::new().await;
     app.get(format!("{BASE}/3"))
-        .auth(Auth::User)
+        .auth(Auth::UserTerminal)
         .send()
         .await
         .assert_status(200);
@@ -33,7 +33,7 @@ async fn returns_single_deposit_by_id() {
 async fn single_deposit_404_when_nonexistent() {
     let app = TestApp::new().await;
     app.get(format!("{BASE}/6677614"))
-        .auth(Auth::User)
+        .auth(Auth::UserTerminal)
         .send()
         .await
         .assert_error(404, "not_found");
