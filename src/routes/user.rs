@@ -191,6 +191,15 @@ async fn update_user(
     Extension(auth): Extension<AuthUser>,
     body: AppJson<UserUpdateRequest>,
 ) -> impl IntoResponse {
+    if let UserUpdateRequest {
+        username: None,
+        full_name: None,
+        email: None,
+    } = body.0
+    {
+        return AppError::BadRequest.into_response();
+    }
+
     if let Some(username) = &body.username {
         if let Ok(user) = db::user::find_user_by_username(username, &state.database).await {
             tracing::warn!(

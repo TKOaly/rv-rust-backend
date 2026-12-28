@@ -315,5 +315,7 @@ async fn return_fails_if_not_logged_in_from_terminal() {
     purchase(&app, BUYABLE, json!(1), Auth::UserTerminal)
         .await
         .assert_status(200);
-    return_product(&app, BUYABLE, Auth::User).await.assert_status(403);
+    return_product(&app, BUYABLE, Auth::User)
+        .await
+        .assert_status(403);
 }

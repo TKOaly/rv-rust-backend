@@ -166,7 +166,10 @@ async fn modify_rejects_taken_identifiers() {
 async fn modify_rejects_bad_bodies() {
     let app = TestApp::new().await;
     let cases = [
-        ("password through patch", json!({"password": "supersecret"})),
+        (
+            "no password modification",
+            json!({"password": "supersecret"}),
+        ),
         ("no fields", json!({})),
     ];
     for (label, body) in cases {

@@ -6,10 +6,7 @@ use rv_rust_backend::{app, db::seed, middleware::auth::generate_token};
 use sea_orm::{ConnectOptions, ConnectionTrait, Database};
 use sea_orm_migration::MigratorTrait;
 use serde_json::{Value, json};
-use tokio::{
-    sync::Mutex,
-    task::JoinHandle,
-};
+use tokio::{sync::Mutex, task::JoinHandle};
 use uuid::Uuid;
 
 static DB_LOCK: Mutex<()> = Mutex::const_new(());
