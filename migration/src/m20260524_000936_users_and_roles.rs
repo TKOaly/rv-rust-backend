@@ -38,7 +38,8 @@ impl MigrationTrait for Migration {
                     .col(
                         ColumnDef::new(Rvperson::Createdate)
                             .timestamp_with_time_zone()
-                            .not_null(),
+                            .not_null()
+                            .default(Expr::current_timestamp()),
                     )
                     .col(ColumnDef::new(Rvperson::Roleid).integer().not_null())
                     .col(ColumnDef::new(Rvperson::Name).string_len(64).not_null())
@@ -48,7 +49,12 @@ impl MigrationTrait for Migration {
                             .not_null(),
                     )
                     .col(ColumnDef::new(Rvperson::Pass).string_len(100).not_null())
-                    .col(ColumnDef::new(Rvperson::Saldo).integer().not_null())
+                    .col(
+                        ColumnDef::new(Rvperson::Saldo)
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
                     .col(ColumnDef::new(Rvperson::Realname).string_len(128).null())
                     .col(ColumnDef::new(Rvperson::Rfid).text().null())
                     .col(

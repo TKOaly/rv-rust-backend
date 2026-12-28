@@ -303,6 +303,7 @@ pub async fn insert_user(user: InsertUserData, db: &DatabaseConnection) -> Resul
         pass: Set(hash.clone()),
         univident: Set(user.email.clone()),
         realname: Set(Some(user.full_name.clone())),
+        roleid: Set(Role::User.into()),
         ..Default::default()
     };
 
@@ -310,7 +311,7 @@ pub async fn insert_user(user: InsertUserData, db: &DatabaseConnection) -> Resul
 
     let insert_log = personhist::ActiveModel {
         time: Set(now.into()),
-        actionid: Set(i32::from(Actions::UserCreated)),
+        actionid: Set(Actions::UserCreated.into()),
         userid1: Set(result.last_insert_id),
         userid2: Set(result.last_insert_id),
         ..Default::default()

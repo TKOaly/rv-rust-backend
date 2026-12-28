@@ -416,7 +416,7 @@ pub async fn record_purchase(
         let item_history = itemhistory::ActiveModel {
             time: Set(now.into()),
             count: Set(Some(stock)),
-            actionid: Set(i32::from(Actions::BoughtBy)),
+            actionid: Set(Actions::BoughtBy.into()),
             itemid: Set(item_id),
             userid: Set(user_id),
             priceid1: Set(price_id),
@@ -537,7 +537,7 @@ pub async fn return_purchase(barcode: &str, user_id: i32, db: &DatabaseConnectio
     itemhistory::ActiveModel {
         time: Set(now.into()),
         count: Set(Some(stock_now)),
-        actionid: Set(i32::from(Actions::ProductReturned)),
+        actionid: Set(Actions::ProductReturned.into()),
         itemid: Set(product_id),
         userid: Set(user_id),
         priceid1: Set(price_id),
