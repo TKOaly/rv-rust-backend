@@ -92,7 +92,7 @@ async fn registering_returns_the_new_user() {
     let app = TestApp::new().await;
     let res = register(&app, sample_registration()).await;
     res.assert_status(201);
-    assert_eq!(res.body["user"]["email"], "person@email.com");
+    assert_eq!(res.body["email"], "person@email.com");
 }
 
 #[tokio::test]
@@ -121,6 +121,6 @@ async fn new_user_has_role_user_and_no_money() {
         .send()
         .await;
     res.assert_status(200);
-    assert_eq!(res.body["user"]["role"], "USER");
-    assert_eq!(res.body["user"]["moneyBalance"], 0);
+    assert_eq!(res.body["role"], "User");
+    assert_eq!(res.body["moneyBalance"], 0);
 }

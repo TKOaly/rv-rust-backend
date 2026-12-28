@@ -7,7 +7,7 @@ use sea_orm::{ConnectOptions, ConnectionTrait, Database};
 use sea_orm_migration::MigratorTrait;
 use serde_json::{Value, json};
 use tokio::{
-    sync::{Mutex, MutexGuard},
+    sync::Mutex,
     task::JoinHandle,
 };
 use uuid::Uuid;
