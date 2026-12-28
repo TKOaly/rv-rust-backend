@@ -7,7 +7,7 @@ const BASE: &str = "/api/v1/products";
 const BUYABLE: &str = "8855702006834";
 const HISTORY_PRODUCT: &str = "6417901011105";
 const NEGATIVE_STOCK_PRODUCT: &str = "6415600025300";
-const NEGATIVE_PRICE_PRODUCT: &str = "86715517";
+const NEGATIVE_PRICE_PRODUCT: &str = "72465243";
 const MISSING_PRODUCT: &str = "1234567890123";
 
 fn url(barcode: &str) -> String {
@@ -198,7 +198,7 @@ async fn purchase_allowed_with_negative_price() {
         .await
         .assert_status(200);
 
-    let (new_stock, _) = product_stock_and_price(&app, NEGATIVE_STOCK_PRODUCT).await;
+    let (new_stock, _) = product_stock_and_price(&app, NEGATIVE_PRICE_PRODUCT).await;
     assert_eq!(new_stock, old_stock - 1);
 }
 
