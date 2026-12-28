@@ -347,7 +347,7 @@ impl TestApp {
     }
 
     pub async fn set_user_balance(&self, id: i64, balance: i64) {
-        self.post(format!("/api/v1/user/{id}"))
+        self.post(format!("/api/v1/admin/users/{id}/setSaldo"))
             .auth(Auth::Test)
             .json(json!({"saldo": balance}))
             .send()
