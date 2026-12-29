@@ -1,4 +1,4 @@
-use sea_orm_migration::{prelude::*, schema::*};
+use sea_orm_migration::prelude::*;
 
 #[derive(DeriveMigrationName)]
 pub struct Migration;
@@ -35,7 +35,12 @@ impl MigrationTrait for Migration {
                             .auto_increment()
                             .primary_key(),
                     )
-                    .col(ColumnDef::new(Rvperson::Createdate).date_time().not_null())
+                    .col(
+                        ColumnDef::new(Rvperson::Createdate)
+                            .timestamp_with_time_zone()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
                     .col(ColumnDef::new(Rvperson::Roleid).integer().not_null())
                     .col(ColumnDef::new(Rvperson::Name).string_len(64).not_null())
                     .col(
@@ -44,7 +49,12 @@ impl MigrationTrait for Migration {
                             .not_null(),
                     )
                     .col(ColumnDef::new(Rvperson::Pass).string_len(100).not_null())
-                    .col(ColumnDef::new(Rvperson::Saldo).integer().not_null())
+                    .col(
+                        ColumnDef::new(Rvperson::Saldo)
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
                     .col(ColumnDef::new(Rvperson::Realname).string_len(128).null())
                     .col(ColumnDef::new(Rvperson::Rfid).text().null())
                     .col(
@@ -109,7 +119,7 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        if std::env::var("ENVIRONMENT").unwrap() != "production" {
+        if std::env::var("ENVIRONMENT").unwrap() != "Production" {
             manager
                 .drop_table(Table::drop().table(Rvperson::Table).if_exists().to_owned())
                 .await?;

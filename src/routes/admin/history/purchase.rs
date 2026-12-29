@@ -1,29 +1,35 @@
 use axum::{
     Extension, Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     response::IntoResponse,
     routing::get,
 };
 
 use crate::{
-    db,
+    db::{self},
     error::Result,
     middleware::auth::AuthUser,
-    routes::history::purchase::{PurchaseHistoryRecordResponse, PurchaseHistoryResponse},
+    routes::{
+        admin::history::Pagination,
+        history::purchase::{PurchaseHistoryRecordResponse, PurchaseHistoryResponse},
+    },
     state::AppState,
 };
 
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(find_purchase_history))
-        .route("/{category_id}", get(find_purchase_history_record))
+        .route("/{purchase_id}", get(find_purchase_history_record))
 }
 
 async fn find_purchase_history(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
+    Query(pagination): Query<Pagination>,
 ) -> impl IntoResponse {
-    match db::history::find_purchase_history_by_user_id(auth.user_id, &state.database).await {
+    match db::history::find_purchase_history(pagination.offset, pagination.limit, &state.database)
+        .await
+    {
         Ok(purchases) => {
             tracing::info!("User with id {} fetched purchase as admin", auth.user_id);
             Ok(Json(PurchaseHistoryResponse { purchases }))

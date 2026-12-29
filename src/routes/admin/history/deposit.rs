@@ -1,15 +1,18 @@
 use axum::{
     Extension, Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     response::IntoResponse,
     routing::get,
 };
 
 use crate::{
-    db,
+    db::{self},
     error::AppError,
     middleware::auth::AuthUser,
-    routes::history::deposit::{DepositHistoryRecordResponse, DepositHistoryResponse},
+    routes::{
+        admin::history::Pagination,
+        history::deposit::{DepositHistoryRecordResponse, DepositHistoryResponse},
+    },
     state::AppState,
 };
 
@@ -22,8 +25,11 @@ pub fn routes() -> Router<AppState> {
 async fn find_deposit_history(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
+    Query(pagination): Query<Pagination>,
 ) -> impl IntoResponse {
-    match db::history::find_deposit_history(None, None, &state.database).await {
+    match db::history::find_deposit_history(pagination.offset, pagination.limit, &state.database)
+        .await
+    {
         Ok(deposits) => {
             tracing::info!(
                 "User with id {} queried whole deposit history as admin",
@@ -31,9 +37,7 @@ async fn find_deposit_history(
             );
             Ok(Json(DepositHistoryResponse { deposits }))
         }
-        Err(_) => Err(AppError::Internal(anyhow::format_err!(
-            "No one has deposited money",
-        ))),
+        Err(e) => Err(AppError::Internal(anyhow::anyhow!(e))),
     }
 }
 

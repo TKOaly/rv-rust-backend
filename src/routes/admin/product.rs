@@ -10,31 +10,30 @@ use serde::{Deserialize, Serialize};
 use crate::{
     db::{self, history::PurchaseHistoryProductData, product::Product},
     error::AppError,
+    extractors::AppJson,
     middleware::auth::AuthUser,
     routes::product::{get_product_by_barcode, get_products},
     state::AppState,
 };
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AddProductRequest {
     pub barcode: String,
     pub name: String,
     pub category_id: i32,
-    #[serde(rename = "buyPrice")]
     pub buy_price: i32,
-    #[serde(rename = "sellPrice")]
     pub sell_price: i32,
     pub stock: i32,
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpdateProductRequest {
     pub barcode: Option<String>,
     pub name: Option<String>,
     pub category_id: Option<i32>,
-    #[serde(rename = "buyPrice")]
     pub buy_price: Option<i32>,
-    #[serde(rename = "sellPrice")]
     pub sell_price: Option<i32>,
     pub stock: Option<i32>,
 }
@@ -52,18 +51,25 @@ impl From<BuyInRequest> for UpdateProductRequest {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct BuyInRequest {
-    #[serde(rename = "sellPrice")]
     sell_price: i32,
-    #[serde(rename = "buyPrice")]
+    buy_price: i32,
+    count: i32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BuyInResponse {
+    sell_price: i32,
     buy_price: i32,
     stock: i32,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct DeleteProductResponse {
-    #[serde(rename = "deletedProduct")]
     deleted_product: Product,
 }
 
@@ -88,14 +94,14 @@ pub fn routes() -> Router<AppState> {
         .route("/{barcode}/purchaseHistory", get(products_purchase_history))
         .route(
             "/{barcode}/purchaseHistory/{purchase_id}",
-            get(products_purchase_history),
+            get(product_purchase_history_event),
         )
 }
 
 async fn create_product(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<AddProductRequest>,
+    body: AppJson<AddProductRequest>,
 ) -> impl IntoResponse {
     if let Ok(_product) = db::product::find_by_barcode(&body.barcode, &state.database).await {
         tracing::warn!(
@@ -106,14 +112,26 @@ async fn create_product(
         return AppError::IdentifierTaken("Barcode already in use.".to_string()).into_response();
     }
 
-    if let Err(_e) = db::category::find_category_by_id(body.category_id, &state.database).await {
-        tracing::warn!(
-            "User with id {} tried to create product of unknown category {} as admin",
-            auth.user_id,
-            body.category_id,
-        );
-        return AppError::IdentifierTaken("Referenced category not found.".to_string())
-            .into_response();
+    match db::category::find_category_by_id(body.category_id, &state.database).await {
+        Ok(Some(_)) => (),
+        Ok(None) => {
+            tracing::error!(
+                "User with id {} tried to create product of nonexistent category {} as admin",
+                auth.user_id,
+                body.category_id,
+            );
+            return AppError::InvalidReference("Referenced category does not exist.".to_string())
+                .into_response();
+        }
+        Err(_e) => {
+            tracing::error!(
+                "User with id {} tried to create product of unknown category {} as admin",
+                auth.user_id,
+                body.category_id,
+            );
+            return AppError::IdentifierTaken("Referenced category not found.".to_string())
+                .into_response();
+        }
     }
 
     match db::product::insert_product(body.0, auth.user_id, &state.database).await {
@@ -133,18 +151,44 @@ async fn update_product(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(barcode): Path<String>,
-    body: Json<UpdateProductRequest>,
+    body: AppJson<UpdateProductRequest>,
 ) -> impl IntoResponse {
-    if let Some(category_id) = body.category_id
-        && let Err(_e) = db::category::find_category_by_id(category_id, &state.database).await
+    if let UpdateProductRequest {
+        barcode: None,
+        name: None,
+        category_id: None,
+        buy_price: None,
+        sell_price: None,
+        stock: None,
+    } = body.0
     {
-        tracing::warn!(
-            "User with id {} tried to modify product of unknown category {} as admin",
-            auth.user_id,
-            category_id,
-        );
-        return AppError::IdentifierTaken("Referenced category not found.".to_string())
-            .into_response();
+        return AppError::BadRequest.into_response();
+    }
+
+    if let Some(category_id) = body.category_id {
+        match db::category::find_category_by_id(category_id, &state.database).await {
+            Ok(Some(_)) => (),
+            Ok(None) => {
+                tracing::error!(
+                    "User with id {} tried to create product of nonexistent category {} as admin",
+                    auth.user_id,
+                    category_id
+                );
+                return AppError::InvalidReference(
+                    "Referenced category does not exist.".to_string(),
+                )
+                .into_response();
+            }
+            Err(_e) => {
+                tracing::error!(
+                    "User with id {} tried to create product of unknown category {} as admin",
+                    auth.user_id,
+                    category_id
+                );
+                return AppError::IdentifierTaken("Referenced category not found.".to_string())
+                    .into_response();
+            }
+        }
     }
 
     match db::product::update_product(&barcode, body.0, auth.user_id, &state.database).await {
@@ -191,9 +235,13 @@ async fn product_buy_in(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(barcode): Path<String>,
-    body: Json<BuyInRequest>,
+    body: AppJson<BuyInRequest>,
 ) -> impl IntoResponse {
-    let stock = match db::product::buy_in(&barcode, body.stock, auth.user_id, &state.database).await
+    if body.count < 0 || body.buy_price < 0 || body.sell_price < 0 {
+        return AppError::BadRequest.into_response();
+    }
+
+    let stock = match db::product::buy_in(&barcode, body.count, auth.user_id, &state.database).await
     {
         Ok(stock) => stock,
         Err(e) => {
@@ -217,10 +265,10 @@ async fn product_buy_in(
                 product.name,
                 product
             );
-            Json(BuyInRequest {
+            Json(BuyInResponse {
                 sell_price: product.sell_price,
                 buy_price: product.buy_price,
-                stock: stock,
+                stock,
             })
             .into_response()
         }
@@ -233,20 +281,29 @@ async fn products_purchase_history(
     Extension(auth): Extension<AuthUser>,
     Path(barcode): Path<String>,
 ) -> impl IntoResponse {
-    match db::history::find_purchase_history_by_barcode(&barcode, &state.database).await {
-        Ok(purchases) => {
-            tracing::info!(
-                "User with id {} fetched purchases for product with barcode {}",
-                auth.user_id,
-                barcode
-            );
-            Json(PurchasesResponse { purchases }).into_response()
-        }
-        Err(e) => e.into_response(),
+    let purchases =
+        match db::history::find_purchase_history_by_barcode(&barcode, &state.database).await {
+            Ok(purchases) => {
+                tracing::info!(
+                    "User with id {} fetched purchases for product with barcode {}",
+                    auth.user_id,
+                    barcode
+                );
+                purchases
+            }
+            Err(e) => {
+                return e.into_response();
+            }
+        };
+
+    if purchases.len() == 0 {
+        return AppError::NotFound("No one has bought product".to_string()).into_response();
     }
+
+    Json(PurchasesResponse { purchases }).into_response()
 }
 
-async fn producta_purchase_history_event(
+async fn product_purchase_history_event(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
     Path(barcode): Path<String>,

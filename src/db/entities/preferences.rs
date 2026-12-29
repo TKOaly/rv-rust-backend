@@ -1,7 +1,7 @@
 use sea_orm::entity::prelude::*;
 
 #[derive(Clone, Debug, PartialEq, DeriveEntityModel, Eq)]
-#[sea_orm(table_name = "PREFERENCES")]
+#[sea_orm(table_name = "preferences")]
 pub struct Model {
     #[sea_orm(primary_key)]
     pub key: String,

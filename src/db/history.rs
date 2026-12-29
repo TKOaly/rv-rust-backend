@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use sea_orm::{
-    ColumnTrait, Condition, DatabaseConnection, EntityTrait, FromQueryResult, JoinType,
+    ColumnTrait, Condition, DatabaseConnection, EntityTrait, ExprTrait, FromQueryResult, JoinType,
     QueryFilter, QueryOrder, QuerySelect, RelationTrait, Select, sea_query::Expr,
 };
 use serde::Serialize;
@@ -39,7 +39,7 @@ struct PurchaseHistoryRow {
     realname: String,
     univident: String,
     roleid: i32,
-    privacylevel: i32,
+    privacy_level: i32,
 }
 
 #[derive(FromQueryResult)]
@@ -55,16 +55,15 @@ struct DepositHistoryRow {
     current_saldo: i32,
     roleid: i32,
     actionid: i32,
-    privacylevel: i32,
+    privacy_level: i32,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DepositHistoryData {
-    #[serde(rename = "depositId")]
     pub deposit_id: i32,
     pub time: DateTime<Utc>,
     pub amount: i32,
-    #[serde(rename = "balanceAfter")]
     pub balance_after: i32,
     #[serde(rename = "type")]
     pub action_id: i32,
@@ -86,15 +85,16 @@ impl From<DepositHistoryRow> for DepositHistoryData {
                 email: row.univident,
                 money_balance: row.current_saldo,
                 role: format!("{:?}", Role::from(row.roleid)),
-                privacy_level: row.privacylevel,
+                privacy_level: row.privacy_level,
             },
         }
     }
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PurchaseHistoryData {
-    pub id: i32,
+    pub purchase_id: i32,
     pub time: DateTime<Utc>,
     pub price: i32,
     pub returned: bool,
@@ -108,7 +108,7 @@ pub struct PurchaseHistoryData {
 impl From<PurchaseHistoryRow> for PurchaseHistoryData {
     fn from(value: PurchaseHistoryRow) -> Self {
         Self {
-            id: value.purchase_id,
+            purchase_id: value.purchase_id,
             time: value.time,
             price: value.price,
             returned: value.returned,
@@ -133,28 +133,29 @@ impl From<PurchaseHistoryRow> for PurchaseHistoryData {
                 email: value.univident,
                 money_balance: 0,
                 role: format!("{:?}", Role::from(value.roleid)),
-                privacy_level: value.privacylevel,
+                privacy_level: value.privacy_level,
             },
         }
     }
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PurchaseHistoryProductData {
-    pub id: i32,
+    pub purchase_id: i32,
     pub time: DateTime<Utc>,
     pub price: i32,
     pub returned: bool,
     pub product: Product,
-    pub sell_price: i32,
-    pub stock: i32,
+    pub balance_after: i32,
+    pub stock_after: i32,
     pub user: UserResponse,
 }
 
 impl From<PurchaseHistoryRow> for PurchaseHistoryProductData {
     fn from(value: PurchaseHistoryRow) -> Self {
         Self {
-            id: value.purchase_id,
+            purchase_id: value.purchase_id,
             time: value.time,
             price: value.price,
             returned: value.returned,
@@ -169,8 +170,8 @@ impl From<PurchaseHistoryRow> for PurchaseHistoryProductData {
                 sell_price: value.sell_price,
                 stock: value.stock,
             },
-            sell_price: value.sell_price,
-            stock: value.stock,
+            balance_after: value.sell_price,
+            stock_after: value.stock,
             user: UserResponse {
                 user_id: value.userid,
                 username: value.username,
@@ -178,7 +179,7 @@ impl From<PurchaseHistoryRow> for PurchaseHistoryProductData {
                 email: value.univident,
                 money_balance: 0,
                 role: format!("{:?}", Role::from(value.roleid)),
-                privacy_level: value.privacylevel,
+                privacy_level: value.privacy_level,
             },
         }
     }
@@ -200,17 +201,17 @@ fn purchase_history_query() -> Select<Itemhistory> {
             "ih2",
         )
         .select_only()
-        .column(itemhistory::Column::Itemhistid)
+        .column_as(itemhistory::Column::Itemhistid, "purchase_id")
         .column(itemhistory::Column::Time)
         .column(itemhistory::Column::Count)
         .column_as(rvitem::Column::Descr, "name")
-        .column(rvitem::Column::Pgrpid)
-        .column_as(prodgroup::Column::Descr, "description")
+        .column_as(rvitem::Column::Pgrpid, "category_id")
+        .column_as(prodgroup::Column::Descr, "category_description")
         .column(price::Column::Barcode)
-        .column(price::Column::Sellprice)
-        .column(price::Column::Buyprice)
+        .column_as(Expr::col(saldohistory::Column::Difference).mul(-1), "price")
+        .column_as(price::Column::Sellprice, "sell_price")
         .column_as(price::Column::Count, "stock")
-        .column(saldohistory::Column::Saldo)
+        .column_as(saldohistory::Column::Saldo, "balance_after")
         .column(rvperson::Column::Userid)
         .column_as(rvperson::Column::Name, "username")
         .column(rvperson::Column::Realname)
@@ -231,6 +232,7 @@ fn deposit_history_query() -> Select<Personhist> {
         .select_only()
         .column(personhist::Column::Pershistid)
         .column(personhist::Column::Time)
+        .column(personhist::Column::Actionid)
         .column(saldohistory::Column::Difference)
         .column(saldohistory::Column::Saldo)
         .column(rvperson::Column::Userid)
@@ -239,6 +241,7 @@ fn deposit_history_query() -> Select<Personhist> {
         .column(rvperson::Column::Univident)
         .column(rvperson::Column::Roleid)
         .column(rvperson::Column::PrivacyLevel)
+        .column_as(rvperson::Column::Saldo, "current_saldo")
         .filter(
             Condition::any()
                 .add(personhist::Column::Actionid.eq(i32::from(Actions::DepositedMoneyCash)))

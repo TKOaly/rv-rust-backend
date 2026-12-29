@@ -4,16 +4,16 @@ use serde::Serialize;
 use crate::{
     db::{self, user::Role},
     error::AppError,
+    extractors::AppJson,
     middleware::auth::generate_token,
     routes::auth::{LoginRequest, LoginRfidRequest},
     state::AppState,
 };
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct LoginResponseV2 {
-    #[serde(rename = "accessToken")]
     access_token: String,
-    #[serde(rename = "passwordReset")]
     password_reset: bool,
 }
 
@@ -23,13 +23,17 @@ pub fn routes() -> Router<AppState> {
         .route("/rfid", post(rfid))
 }
 
-async fn login(State(state): State<AppState>, body: Json<LoginRequest>) -> impl IntoResponse {
+async fn login(State(state): State<AppState>, body: AppJson<LoginRequest>) -> impl IntoResponse {
     let logged_in_from_rv_terminal = body
         .rv_terminal_secret
         .as_deref()
         .map_or(false, |s| s == state.config.rv_terminal_secret);
 
-    let user = db::user::find_user_by_username(&body.username, &state.database).await?;
+    let Ok(user) = db::user::find_user_by_username(&body.username, &state.database).await else {
+        return Err(AppError::InvalidCredentials(
+            "Invalid username or password".to_string(),
+        ));
+    };
 
     if user.role == Role::Inactive {
         tracing::warn!(
@@ -80,18 +84,18 @@ async fn login(State(state): State<AppState>, body: Json<LoginRequest>) -> impl 
     }))
 }
 
-async fn rfid(State(state): State<AppState>, body: Json<LoginRfidRequest>) -> impl IntoResponse {
+async fn rfid(State(state): State<AppState>, body: AppJson<LoginRfidRequest>) -> impl IntoResponse {
     let logged_in_from_rv_terminal = match body.rv_terminal_secret.as_deref() {
         Some(s) => s == state.config.rv_terminal_secret,
         None => {
             tracing::warn!("Rfid login failed, rv_terminal_secret not included");
-            return Err(AppError::NotAuthorized);
+            return Err(AppError::InvalidToken);
         }
     };
 
     if !logged_in_from_rv_terminal {
         tracing::warn!("Rfid login failed, rv_terminal_secret not included");
-        return Err(AppError::NotAuthorized);
+        return Err(AppError::InvalidToken);
     }
 
     let user = match db::user::find_by_rfid(&body.rfid, &state.config, &state.database).await? {

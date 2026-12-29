@@ -1,4 +1,4 @@
-use sea_orm_migration::{prelude::*, schema::*};
+use sea_orm_migration::prelude::*;
 
 #[derive(DeriveMigrationName)]
 pub struct Migration;
@@ -22,20 +22,18 @@ impl MigrationTrait for Migration {
                     .col(ColumnDef::new(Price::Count).integer().not_null())
                     .col(ColumnDef::new(Price::Buyprice).integer().not_null())
                     .col(ColumnDef::new(Price::Sellprice).integer().not_null())
+                    .col(ColumnDef::new(Price::Itemid).integer().not_null())
+                    .col(ColumnDef::new(Price::Userid).integer().not_null())
                     .col(
-                        ColumnDef::new(Price::Itemid)
-                            .integer()
-                            .unsigned()
-                            .not_null(),
+                        ColumnDef::new(Price::Starttime)
+                            .timestamp_with_time_zone()
+                            .null(),
                     )
                     .col(
-                        ColumnDef::new(Price::Userid)
-                            .integer()
-                            .unsigned()
-                            .not_null(),
+                        ColumnDef::new(Price::Endtime)
+                            .timestamp_with_time_zone()
+                            .null(),
                     )
-                    .col(ColumnDef::new(Price::Starttime).date_time().null())
-                    .col(ColumnDef::new(Price::Endtime).date_time().null())
                     .foreign_key(
                         ForeignKey::create()
                             .from(Price::Table, Price::Itemid)
@@ -84,7 +82,7 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        if std::env::var("ENVIRONMENT").unwrap() != "production" {
+        if std::env::var("ENVIRONMENT").unwrap() != "Production" {
             manager
                 .drop_table(Table::drop().table(Price::Table).if_exists().to_owned())
                 .await?;
@@ -109,7 +107,7 @@ pub enum Price {
 
 #[derive(DeriveIden)]
 enum RvitemAll {
-    #[iden = "RVITEM_ALL"]
+    #[sea_orm(iden = "rvitem_all")]
     Table,
     Itemid,
 }

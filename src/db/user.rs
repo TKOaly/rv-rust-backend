@@ -12,7 +12,7 @@ use crate::{
 };
 use anyhow::anyhow;
 use bcrypt;
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use rand::RngExt;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait,
@@ -26,6 +26,15 @@ pub enum Role {
     Admin,
     User,
     Inactive,
+}
+
+impl Role {
+    pub fn is_valid(role: &str) -> bool {
+        matches!(
+            role.to_ascii_lowercase().as_str(),
+            "admin" | "user" | "inactive"
+        )
+    }
 }
 
 impl From<i32> for Role {
@@ -152,20 +161,20 @@ pub struct Leaderboard {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct InsertUserData {
     pub username: String,
     pub password: String,
-    #[serde(rename = "fullName")]
     pub full_name: String,
     pub email: String,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Deposit {
     pub deposit_id: i32,
-    pub time: chrono::DateTime<Utc>,
+    pub time: DateTime<Utc>,
     pub amount: i32,
-    #[serde(rename = "balanceAfter")]
     pub balance_after: i32,
 }
 
@@ -200,10 +209,8 @@ pub async fn find_user_by_id(user_id: i32, db: &DatabaseConnection) -> Result<Us
         .one(db)
         .await?
         .ok_or_else(|| {
-            AppError::Internal(anyhow::format_err!(
-                "Cannot find user by id {} from database",
-                user_id
-            ))
+            tracing::error!("Cannot find user by id {user_id} from database");
+            AppError::NotFound("User does not exist".to_string())
         })?;
 
     Ok(result.into())
@@ -296,6 +303,7 @@ pub async fn insert_user(user: InsertUserData, db: &DatabaseConnection) -> Resul
         pass: Set(hash.clone()),
         univident: Set(user.email.clone()),
         realname: Set(Some(user.full_name.clone())),
+        roleid: Set(Role::User.into()),
         ..Default::default()
     };
 
@@ -303,7 +311,7 @@ pub async fn insert_user(user: InsertUserData, db: &DatabaseConnection) -> Resul
 
     let insert_log = personhist::ActiveModel {
         time: Set(now.into()),
-        actionid: Set(i32::from(Actions::UserCreated)),
+        actionid: Set(Actions::UserCreated.into()),
         userid1: Set(result.last_insert_id),
         userid2: Set(result.last_insert_id),
         ..Default::default()
@@ -392,7 +400,7 @@ pub async fn create_temp_password(user_id: i32, db: &DatabaseConnection) -> Resu
 
     let bytes: [u8; 5] = rand::rng().random();
     let temp_password = hex::encode(bytes);
-    let hash = bcrypt::hash(&temp_password, 11)?;
+    let hash = bcrypt::hash(&temp_password, 12)?;
 
     let insert_temp_password = temppassword::ActiveModel {
         userid: Set(user_id),
@@ -440,10 +448,8 @@ pub async fn update_user(
     let mut user: rvperson::ActiveModel = match user {
         Some(u) => u.into(),
         None => {
-            return Err(AppError::Internal(anyhow::format_err!(
-                "Cannot find user by user_id {}",
-                user_id
-            )));
+            tracing::error!("Cannot find user by id {user_id} from database");
+            return Err(AppError::NotFound("User does not exist".to_string()));
         }
     };
 
@@ -507,22 +513,23 @@ pub async fn deposit(
     deposit_type: &str,
     db: &DatabaseConnection,
 ) -> Result<Deposit> {
-    let trx = db.begin().await?;
+    let txn = db.begin().await?;
     let now = Utc::now();
 
     let user = Rvperson::find()
         .filter(rvperson::Column::Userid.eq(user_id))
-        .one(&trx)
+        .one(&txn)
         .await?
         .ok_or_else(|| {
-            AppError::Internal(anyhow!(format!("User not found in depositing money",)))
+            tracing::error!("User does not exist");
+            AppError::BadRequest
         })?;
 
     let new_saldo = user.saldo + amount;
 
     let mut active_user: rvperson::ActiveModel = user.into();
     active_user.saldo = Set(new_saldo);
-    let updated_user = active_user.update(&trx).await?;
+    let updated_user = active_user.update(&txn).await?;
 
     let saldo_history = saldohistory::ActiveModel {
         userid: Set(user_id),
@@ -532,16 +539,14 @@ pub async fn deposit(
         ..Default::default()
     };
 
-    let inserted_saldo_history = saldo_history.insert(&trx).await?;
+    let inserted_saldo_history = saldo_history.insert(&txn).await?;
 
     let action_id = match deposit_type {
-        "bank" => Actions::DepositedMoneyBankTransfer,
+        "banktransfer" => Actions::DepositedMoneyBankTransfer,
         "cash" => Actions::DepositedMoneyCash,
         _ => {
-            return Err(AppError::Internal(anyhow!(format!(
-                "Unknown deposit type: {:?}",
-                deposit_type
-            ))));
+            tracing::error!("Unknown deposit type: {:?}", deposit_type);
+            return Err(AppError::BadRequest);
         }
     };
 
@@ -553,9 +558,9 @@ pub async fn deposit(
         saldhistid: Set(Some(inserted_saldo_history.saldhistid)),
         ..Default::default()
     };
-    let inserted_user_history = person_history.insert(&trx).await?;
+    let inserted_user_history = person_history.insert(&txn).await?;
 
-    trx.commit().await?;
+    txn.commit().await?;
 
     Ok(Deposit {
         deposit_id: inserted_user_history.pershistid,

@@ -1,4 +1,4 @@
-use sea_orm_migration::{prelude::*, schema::*};
+use sea_orm_migration::prelude::*;
 
 #[derive(DeriveMigrationName)]
 pub struct Migration;
@@ -26,7 +26,7 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        if std::env::var("ENVIRONMENT").unwrap() != "production" {
+        if std::env::var("ENVIRONMENT").unwrap() != "Production" {
             manager
                 .drop_table(Table::drop().table(Action::Table).if_exists().to_owned())
                 .await?;

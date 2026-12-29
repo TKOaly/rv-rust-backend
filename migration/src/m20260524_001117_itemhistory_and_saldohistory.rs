@@ -1,4 +1,4 @@
-use sea_orm_migration::{prelude::*, schema::*};
+use sea_orm_migration::prelude::*;
 
 #[derive(DeriveMigrationName)]
 pub struct Migration;
@@ -19,7 +19,11 @@ impl MigrationTrait for Migration {
                             .primary_key(),
                     )
                     .col(ColumnDef::new(Saldohistory::Userid).integer().not_null())
-                    .col(ColumnDef::new(Saldohistory::Time).date_time().not_null())
+                    .col(
+                        ColumnDef::new(Saldohistory::Time)
+                            .timestamp_with_time_zone()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(Saldohistory::Saldo).integer().null())
                     .col(
                         ColumnDef::new(Saldohistory::Difference)
@@ -67,38 +71,17 @@ impl MigrationTrait for Migration {
                             .auto_increment()
                             .primary_key(),
                     )
-                    .col(ColumnDef::new(Itemhistory::Time).date_time().not_null())
+                    .col(
+                        ColumnDef::new(Itemhistory::Time)
+                            .timestamp_with_time_zone()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(Itemhistory::Count).integer().null())
-                    .col(
-                        ColumnDef::new(Itemhistory::Actionid)
-                            .integer()
-                            .unsigned()
-                            .not_null(),
-                    )
-                    .col(
-                        ColumnDef::new(Itemhistory::Itemid)
-                            .integer()
-                            .unsigned()
-                            .not_null(),
-                    )
-                    .col(
-                        ColumnDef::new(Itemhistory::Userid)
-                            .integer()
-                            .unsigned()
-                            .not_null(),
-                    )
-                    .col(
-                        ColumnDef::new(Itemhistory::Priceid1)
-                            .integer()
-                            .unsigned()
-                            .not_null(),
-                    )
-                    .col(
-                        ColumnDef::new(Itemhistory::Priceid2)
-                            .integer()
-                            .unsigned()
-                            .null(),
-                    )
+                    .col(ColumnDef::new(Itemhistory::Actionid).integer().not_null())
+                    .col(ColumnDef::new(Itemhistory::Itemid).integer().not_null())
+                    .col(ColumnDef::new(Itemhistory::Userid).integer().not_null())
+                    .col(ColumnDef::new(Itemhistory::Priceid1).integer().not_null())
+                    .col(ColumnDef::new(Itemhistory::Priceid2).integer().null())
                     .col(ColumnDef::new(Itemhistory::Saldhistid).integer().null())
                     .col(
                         ColumnDef::new(Itemhistory::Itemhistid2)
@@ -159,7 +142,7 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        if std::env::var("ENVIRONMENT").unwrap() != "production" {
+        if std::env::var("ENVIRONMENT").unwrap() != "Production" {
             manager
                 .drop_table(
                     Table::drop()
@@ -214,7 +197,7 @@ enum Action {
 
 #[derive(DeriveIden)]
 enum RvitemAll {
-    #[iden = "RVITEM_ALL"]
+    #[sea_orm(iden = "rvitem_all")]
     Table,
     Itemid,
 }

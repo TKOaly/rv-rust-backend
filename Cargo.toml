@@ -3,14 +3,17 @@ name = "rv-rust-backend"
 version = "0.1.0"
 edition = "2024"
 
+[workspace]
+members = [".", "migration"]
+
 [dependencies]
 anyhow = "1.0.102"
 axum = "0.8.9"
 bcrypt = "0.19.1"
-chrono = "0.4.44"
+chrono = { version = "0.4.46", features = ["serde"] }
 dotenv = "0.15.0"
 hex = "0.4.3"
-jsonwebtoken = "12.0.0"
+jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }
 lettre = { version = "0.11.23", features = ["builder", "smtp-transport", "tokio1", "pool", "tokio1-rustls", "rustls", "ring", "webpki-roots"], default-features = false }
 minijinja = { version = "3.1.0", features = ["serde"] }
 rand = "0.10.3"
@@ -19,6 +22,12 @@ serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
 sha2 = "0.11.0"
 thiserror = "2.0.18"
-tokio = { version = "1.52.3", features = ["full"] }
+tokio = { version = "1.52.3", features = ["net", "rt-multi-thread", "macros", "sync"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt", "json"] }
+
+[dev-dependencies]
+reqwest = { version = "0.13.5", default-features = false, features = ["json"] }
+migration = { path = "migration" }
+sea-orm-migration = { version = "2.0.4", features = ["runtime-tokio-rustls", "sqlx-postgres"] }
+uuid = { version = "1.30.0", features = ["v4"] }

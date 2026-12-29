@@ -1,0 +1,69 @@
+services:
+  app:
+    image: rv-rust-backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: app
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: Production
+    ports:
+      - "127.0.0.1:4040:4040"
+    depends_on:
+      db:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
+      seed:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+    - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rv_backend -d rv_backend"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migration:
+    image: rv-backend-migration
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migration
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: Production
+    depends_on:
+      db:
+        condition: service_healthy
+
+  seed:
+    image: rv-backend-seed
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: seed
+    env_file:
+      - .env
+    environment:
+      ENVIRONMENT: Development
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:
+  

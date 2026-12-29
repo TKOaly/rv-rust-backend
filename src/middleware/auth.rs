@@ -15,7 +15,7 @@ use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode}
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize)]
-struct Claims {
+pub struct Claims {
     pub sub: String,
     pub logged_in_from_rv_terminal: bool,
     pub exp: usize,
@@ -63,11 +63,11 @@ pub fn validate_token(token: &str, secret: &str) -> Result<Claims> {
 fn extract_bearer_token(headers: &HeaderMap) -> Result<&str> {
     headers
         .get("Authorization")
-        .ok_or_else(|| AppError::BadRequest)?
+        .ok_or_else(|| AppError::InvalidToken)?
         .to_str()
-        .map_err(|_| AppError::BadRequest)?
+        .map_err(|_| AppError::InvalidToken)?
         .strip_prefix("Bearer ")
-        .ok_or_else(|| AppError::BadRequest)
+        .ok_or_else(|| AppError::InvalidToken)
 }
 
 pub async fn jwt_middleware(
@@ -86,30 +86,52 @@ pub async fn jwt_middleware(
     Ok(next.run(req).await)
 }
 
+pub async fn require_rv_terminal_logged_in(req: Request, next: Next) -> Result<Response> {
+    let auth = match req.extensions().get::<AuthUser>() {
+        Some(a) => a,
+        None => {
+            return Err(AppError::Internal(anyhow::format_err!(
+                "Jwt middleware is not called"
+            )));
+        }
+    };
+
+    if !auth.logged_in_from_rv_terminal {
+        return Err(AppError::Forbidden);
+    }
+
+    Ok(next.run(req).await)
+}
+
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct BodyWithRvTerminalSecret {
-    #[serde(rename = "rvTerminalSecret")]
     rv_terminal_secret: Option<String>,
 }
 
-pub async fn require_rv_terminal(
+pub async fn require_rv_terminal_secret(
     State(state): State<AppState>,
     req: Request,
     next: Next,
 ) -> Result<Response> {
+    let is_rv_terminal_secret_in_header = req
+        .headers()
+        .get("RV-Terminal-Secret")
+        .is_some_and(|secret| secret.as_bytes() == state.config.rv_terminal_secret.as_bytes());
+
     let (parts, body) = req.into_parts();
 
     let bytes = axum::body::to_bytes(body, usize::MAX)
         .await
-        .map_err(|_| AppError::BadRequest)?;
+        .map_err(|_| AppError::Forbidden)?;
 
-    let logged_in_from_rv_terminal = serde_json::from_slice::<BodyWithRvTerminalSecret>(&bytes)
+    let is_rv_terminal_secret_in_body = serde_json::from_slice::<BodyWithRvTerminalSecret>(&bytes)
         .ok()
         .and_then(|body| body.rv_terminal_secret)
         .map(|secret| secret == state.config.rv_terminal_secret)
         .unwrap_or(false);
 
-    if !logged_in_from_rv_terminal {
+    if !(is_rv_terminal_secret_in_header || is_rv_terminal_secret_in_body) {
         return Err(AppError::Forbidden);
     }
 
@@ -158,7 +180,7 @@ pub async fn require_active_account(
 
     let user = db::user::find_user_by_id(auth.user_id, &state.database).await?;
 
-    if user.role != Role::Inactive {
+    if user.role == Role::Inactive {
         return Err(AppError::NotAuthorized);
     }
 

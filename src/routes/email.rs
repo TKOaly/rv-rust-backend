@@ -17,15 +17,21 @@ async fn generate_temp_password(
     State(state): State<AppState>,
     Json(body): Json<TempPasswordRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    let Some(mailer) = state.mailer.as_ref() else {
+        return Err(AppError::Internal(anyhow::anyhow!(
+            "Temporary password was not generated because there is no mailer"
+        )));
+    };
+
     let user = db::user::find_user_by_id(body.user_id, &state.database).await?;
     let temp_password = db::user::create_temp_password(user.id, &state.database).await?;
 
     tracing::info!("Temporary password generated for user {}", user.username);
 
-    let smtp_response = email::send_temp_password(&user, &temp_password, &state.mailer).await?;
+    let smtp_response = email::send_temp_password(&user, &temp_password, mailer).await?;
 
     if !smtp_response.is_positive() {
-        return Err(AppError::Internal(anyhow::format_err!(
+        return Err(AppError::Internal(anyhow::anyhow!(
             "Email was not sent: {}",
             smtp_response.first_word().unwrap_or("")
         )));

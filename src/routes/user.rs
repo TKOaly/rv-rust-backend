@@ -13,6 +13,7 @@ use crate::{
         user::{Deposit, UpdateUserData, User},
     },
     error::AppError,
+    extractors::AppJson,
     middleware::auth::AuthUser,
     state::AppState,
 };
@@ -28,18 +29,14 @@ struct UserExistsResponse {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UserResponse {
-    #[serde(rename = "userId")]
     pub user_id: i32,
     pub username: String,
-    #[serde(rename = "fullName")]
     pub full_name: String,
-    #[serde(rename = "email")]
     pub email: String,
-    #[serde(rename = "moneyBalance")]
     pub money_balance: i32,
     pub role: String,
-    #[serde(rename = "privacyLevel")]
     pub privacy_level: i32,
 }
 
@@ -58,9 +55,9 @@ impl From<User> for UserResponse {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct UserUpdateRequest {
     username: Option<String>,
-    #[serde(rename = "fullName")]
     full_name: Option<String>,
     email: Option<String>,
 }
@@ -81,8 +78,8 @@ impl From<UserUpdateRequest> for UpdateUserData {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct PrivacyLevelChangeRequest {
-    #[serde(rename = "privacyLevel")]
     privacy_level: i32,
 }
 
@@ -171,7 +168,7 @@ pub fn protected_routes() -> Router<AppState> {
 
 async fn user_exists(
     State(state): State<AppState>,
-    body: Json<UserExistsRequest>,
+    body: AppJson<UserExistsRequest>,
 ) -> Json<UserExistsResponse> {
     match db::user::find_user_by_username(&body.username, &state.database).await {
         Ok(_) => Json(UserExistsResponse { exists: true }),
@@ -179,8 +176,11 @@ async fn user_exists(
     }
 }
 
-async fn get_user(State(state): State<AppState>, body: Json<UserResponse>) -> impl IntoResponse {
-    let user = match db::user::find_user_by_id(body.user_id, &state.database).await {
+async fn get_user(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+) -> impl IntoResponse {
+    let user = match db::user::find_user_by_id(auth.user_id, &state.database).await {
         Ok(u) => u,
         Err(e) => return Err(e),
     };
@@ -192,8 +192,17 @@ async fn get_user(State(state): State<AppState>, body: Json<UserResponse>) -> im
 async fn update_user(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<UserUpdateRequest>,
+    body: AppJson<UserUpdateRequest>,
 ) -> impl IntoResponse {
+    if let UserUpdateRequest {
+        username: None,
+        full_name: None,
+        email: None,
+    } = body.0
+    {
+        return AppError::BadRequest.into_response();
+    }
+
     if let Some(username) = &body.username {
         if let Ok(user) = db::user::find_user_by_username(username, &state.database).await {
             tracing::warn!(
@@ -243,8 +252,13 @@ async fn update_user(
 async fn deposit(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<DepositRequest>,
+    body: AppJson<DepositRequest>,
 ) -> impl IntoResponse {
+    if body.amount < 0 {
+        tracing::error!("User with id {} tried deposit negative money", auth.user_id);
+        return Err(AppError::BadRequest);
+    }
+
     let deposit = match db::user::deposit(
         auth.user_id,
         body.amount,
@@ -272,8 +286,12 @@ async fn deposit(
 async fn change_privacylevel(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<PrivacyLevelChangeRequest>,
+    body: AppJson<PrivacyLevelChangeRequest>,
 ) -> impl IntoResponse {
+    if body.privacy_level < 0 || body.privacy_level > 2 {
+        return AppError::BadRequest.into_response();
+    }
+
     let user =
         match db::user::update_user(auth.user_id, body.0.into(), &state.config, &state.database)
             .await
@@ -294,17 +312,20 @@ async fn change_privacylevel(
 async fn change_rfid(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<RfidChangeRequest>,
+    body: AppJson<RfidChangeRequest>,
 ) -> impl IntoResponse {
-    if db::user::find_by_rfid(&body.rfid, &state.config, &state.database)
-        .await
-        .is_ok()
-    {
-        tracing::warn!(
-            "User with id {} tried to change rfid but it was already taken",
-            auth.user_id
-        );
-        return AppError::IdentifierTaken("RFID already in use".to_string()).into_response();
+    match db::user::find_by_rfid(&body.rfid, &state.config, &state.database).await {
+        Ok(Some(user)) if user.id != auth.user_id => {
+            tracing::warn!(
+                "User {} tried to change rfid but it was already taken",
+                user.username
+            );
+            return AppError::IdentifierTaken("RFID already in use".to_string()).into_response();
+        }
+        Ok(_) => (),
+        Err(e) => {
+            return AppError::Internal(anyhow::anyhow!(e)).into_response();
+        }
     }
 
     match db::user::update_user(auth.user_id, body.0.into(), &state.config, &state.database).await {
@@ -319,7 +340,7 @@ async fn change_rfid(
 async fn change_password(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    body: Json<PasswordChangeRequest>,
+    body: AppJson<PasswordChangeRequest>,
 ) -> impl IntoResponse {
     let user =
         match db::user::update_user(auth.user_id, body.0.into(), &state.config, &state.database)
