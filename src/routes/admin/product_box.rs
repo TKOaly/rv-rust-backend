@@ -88,7 +88,7 @@ pub fn routes() -> Router<AppState> {
 async fn get_boxes(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    Query(params): Query<BoxRequest>,
+    Query(params): Query<GetBoxesQuery>,
 ) -> impl IntoResponse {
     match db::product_box::get_boxes(params.itembarcode.as_deref(), &state.database).await {
         Ok(boxes) => {
@@ -104,6 +104,14 @@ async fn create_box(
     Extension(auth): Extension<AuthUser>,
     body: AppJson<AddBoxRequest>,
 ) -> impl IntoResponse {
+    if body.box_barcode.is_empty()
+        || body.box_barcode.len() > 14
+        || !body.box_barcode.chars().all(|c| c.is_ascii_digit())
+        || body.items_per_box < 1
+    {
+        return AppError::BadRequest.into_response();
+    }
+
     match db::product_box::find_by_box_barcode(&body.box_barcode, &state.database).await {
         Ok(None) => (),
         Ok(Some(_)) => {
@@ -208,6 +216,12 @@ async fn update_box(
     Path(box_barcode): Path<String>,
     body: AppJson<UpdateBoxRequest>,
 ) -> impl IntoResponse {
+    if (body.items_per_box.is_none() && body.product_barcode.is_none())
+        || body.items_per_box.is_some_and(|items| items < 1)
+    {
+        return AppError::BadRequest.into_response();
+    }
+
     match db::product_box::find_by_box_barcode(&box_barcode, &state.database).await {
         Ok(Some(_)) => (),
         Ok(None) => {
