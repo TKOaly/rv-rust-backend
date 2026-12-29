@@ -14,6 +14,7 @@ pub async fn build_router(state: AppState) -> Router {
     let rv_terminal_admin = Router::new()
         .nest("/api/v1/admin/products", admin::product::routes())
         .nest("/api/v1/admin/categories", admin::category::routes())
+        .nest("/api/v1/admin/boxes", admin::product_box::routes())
         .nest("/api/v1/admin/preferences", admin::preference::routes())
         .nest("/api/v1/admin/users", admin::users::routes(&state.config))
         .nest("/api/v1/admin/utils", admin::utils::routes())
