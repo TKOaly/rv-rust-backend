@@ -10,8 +10,14 @@ pub async fn seed(txn: &DatabaseTransaction) -> Result<(), DbErr> {
 }
 
 fn rows() -> Vec<Model> {
-    vec![Model {
-        key: "globalDefaultMargin".to_string(),
-        value: "0.23".to_string(),
-    }]
+    vec![
+        Model {
+            key: "globalDefaultMargin".to_string(),
+            value: "0.05".to_string(),
+        },
+        Model {
+            key: "defaultProductCategory".to_string(),
+            value: "0".to_string(),
+        },
+    ]
 }

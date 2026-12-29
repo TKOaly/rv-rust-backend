@@ -150,7 +150,6 @@ async fn create_category_needs_auth() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn modify_category() {
     let app = TestApp::new().await;
 
@@ -166,7 +165,6 @@ async fn modify_category() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn modify_category_returns_it() {
     let app = TestApp::new().await;
 
@@ -182,7 +180,6 @@ async fn modify_category_returns_it() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn modify_nonexistent_category() {
     let app = TestApp::new().await;
 
@@ -195,7 +192,6 @@ async fn modify_nonexistent_category() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn modify_category_invalid_parameters() {
     let app = TestApp::new().await;
 
@@ -208,7 +204,6 @@ async fn modify_category_invalid_parameters() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn modify_category_unknown_fields() {
     let app = TestApp::new().await;
 
@@ -221,7 +216,6 @@ async fn modify_category_unknown_fields() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn modify_category_forbidden_for_user() {
     let app = TestApp::new().await;
 
@@ -234,7 +228,6 @@ async fn modify_category_forbidden_for_user() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn modify_category_needs_auth() {
     let app = TestApp::new().await;
 
@@ -246,7 +239,6 @@ async fn modify_category_needs_auth() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn delete_category() {
     let app = TestApp::new().await;
 
@@ -264,7 +256,6 @@ async fn delete_category() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn delete_returns_deleted_category_and_moved_items() {
     let app = TestApp::new().await;
     let original = app.get_category(20).await;
@@ -289,7 +280,6 @@ async fn delete_returns_deleted_category_and_moved_items() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn delete_moves_items_to_default_category() {
     let app = TestApp::new().await;
 
@@ -362,7 +352,6 @@ async fn delete_moves_items_to_default_category() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn delete_prevents_adding_products_to_the_category() {
     let app = TestApp::new().await;
 
@@ -388,7 +377,6 @@ async fn delete_prevents_adding_products_to_the_category() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn delete_nonexistent_category() {
     let app = TestApp::new().await;
 
@@ -400,7 +388,6 @@ async fn delete_nonexistent_category() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn delete_default_category_forbidden() {
     let app = TestApp::new().await;
 
@@ -412,7 +399,6 @@ async fn delete_default_category_forbidden() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn delete_category_forbidden_for_user() {
     let app = TestApp::new().await;
 
@@ -424,7 +410,6 @@ async fn delete_category_forbidden_for_user() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn delete_category_needs_auth() {
     let app = TestApp::new().await;
 

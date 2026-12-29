@@ -6,7 +6,7 @@ use crate::{
     error::Result,
 };
 
-#[derive(Serialize, FromQueryResult)]
+#[derive(Debug, Serialize, FromQueryResult)]
 pub struct Preference {
     pub key: String,
     pub value: String,
