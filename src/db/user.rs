@@ -521,7 +521,8 @@ pub async fn deposit(
         .one(&txn)
         .await?
         .ok_or_else(|| {
-            AppError::Internal(anyhow!(format!("User not found in depositing money",)))
+            tracing::error!("User does not exist");
+            AppError::BadRequest
         })?;
 
     let new_saldo = user.saldo + amount;
@@ -544,10 +545,8 @@ pub async fn deposit(
         "banktransfer" => Actions::DepositedMoneyBankTransfer,
         "cash" => Actions::DepositedMoneyCash,
         _ => {
-            return Err(AppError::Internal(anyhow!(format!(
-                "Unknown deposit type: {:?}",
-                deposit_type
-            ))));
+            tracing::error!("Unknown deposit type: {:?}", deposit_type);
+            return Err(AppError::BadRequest);
         }
     };
 
