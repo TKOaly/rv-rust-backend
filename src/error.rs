@@ -16,6 +16,8 @@ pub enum AppError {
     InsufficientFunds,
     #[error("Forbidden")]
     Forbidden,
+    #[error("Invalid reference: {0}")]
+    ForbiddenReference(String),
     #[error("Invalid credentials: {0}")]
     InvalidCredentials(String),
     #[error("Invalid token")]
@@ -49,6 +51,11 @@ impl IntoResponse for AppError {
                 self.to_string(),
             ),
             AppError::Forbidden => (StatusCode::FORBIDDEN, "forbidden", self.to_string()),
+            AppError::ForbiddenReference(msg) => (
+                StatusCode::FORBIDDEN,
+                "forbidden_reference",
+                msg.to_string(),
+            ),
             AppError::InvalidCredentials(msg) => (
                 StatusCode::UNAUTHORIZED,
                 "invalid_credentials",
