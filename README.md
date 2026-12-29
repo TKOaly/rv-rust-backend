@@ -2,8 +2,6 @@
 
 # Ruokavälitys-backend
 
-[![.github/workflows/ci.yml](https://github.com/TKOaly/rv-rust-backend/actions/workflows/node.yml/badge.svg?branch=main)](https://github.com/TKOaly/rv-backend/actions/workflows/ci.yml)
-
 Backend for TKO-äly Ruokavälitys (Snack kiosk) written with blazing fast rust
 
 #### Serves the following frontends:
