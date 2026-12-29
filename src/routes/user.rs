@@ -176,8 +176,11 @@ async fn user_exists(
     }
 }
 
-async fn get_user(State(state): State<AppState>, body: AppJson<UserResponse>) -> impl IntoResponse {
-    let user = match db::user::find_user_by_id(body.user_id, &state.database).await {
+async fn get_user(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+) -> impl IntoResponse {
+    let user = match db::user::find_user_by_id(auth.user_id, &state.database).await {
         Ok(u) => u,
         Err(e) => return Err(e),
     };
