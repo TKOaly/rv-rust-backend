@@ -251,6 +251,12 @@ async fn deposit(
     Extension(auth): Extension<AuthUser>,
     body: AppJson<DepositRequest>,
 ) -> impl IntoResponse {
+    if body.amount < 0 {
+        tracing::error!("User with id {} tried deposit negative money", auth.user_id);
+        return Err(AppError::BadRequest);
+    }
+
+
     let deposit = match db::user::deposit(
         auth.user_id,
         body.amount,
