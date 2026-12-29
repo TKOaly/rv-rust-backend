@@ -16,5 +16,6 @@ struct LoginRequest {
     username: String,
     password: String,
     rv_terminal_secret: Option<String>,
+    #[allow(dead_code)]
     password_reset: Option<bool>,
 }

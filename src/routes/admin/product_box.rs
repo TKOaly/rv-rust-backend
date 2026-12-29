@@ -88,7 +88,7 @@ pub fn routes() -> Router<AppState> {
 async fn get_boxes(
     State(state): State<AppState>,
     Extension(auth): Extension<AuthUser>,
-    Query(params): Query<GetBoxesQuery>,
+    Query(params): Query<BoxRequest>,
 ) -> impl IntoResponse {
     match db::product_box::get_boxes(params.itembarcode.as_deref(), &state.database).await {
         Ok(boxes) => {
