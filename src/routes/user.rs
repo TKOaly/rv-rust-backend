@@ -314,15 +314,18 @@ async fn change_rfid(
     Extension(auth): Extension<AuthUser>,
     body: AppJson<RfidChangeRequest>,
 ) -> impl IntoResponse {
-    if db::user::find_by_rfid(&body.rfid, &state.config, &state.database)
-        .await
-        .is_ok()
-    {
-        tracing::warn!(
-            "User with id {} tried to change rfid but it was already taken",
-            auth.user_id
-        );
-        return AppError::IdentifierTaken("RFID already in use".to_string()).into_response();
+    match db::user::find_by_rfid(&body.rfid, &state.config, &state.database).await {
+        Ok(None) => (),
+        Ok(Some(_)) => {
+            tracing::warn!(
+                "User with id {} tried to change rfid but it was already taken",
+                auth.user_id
+            );
+            return AppError::IdentifierTaken("RFID already in use".to_string()).into_response();
+        }
+        Err(e) => {
+            return AppError::Internal(anyhow::anyhow!(e)).into_response();
+        }
     }
 
     match db::user::update_user(auth.user_id, body.0.into(), &state.config, &state.database).await {
