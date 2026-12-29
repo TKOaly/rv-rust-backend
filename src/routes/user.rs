@@ -256,7 +256,6 @@ async fn deposit(
         return Err(AppError::BadRequest);
     }
 
-
     let deposit = match db::user::deposit(
         auth.user_id,
         body.amount,
@@ -286,6 +285,10 @@ async fn change_privacylevel(
     Extension(auth): Extension<AuthUser>,
     body: AppJson<PrivacyLevelChangeRequest>,
 ) -> impl IntoResponse {
+    if body.privacy_level < 0 || body.privacy_level > 2 {
+        return AppError::BadRequest.into_response();
+    }
+
     let user =
         match db::user::update_user(auth.user_id, body.0.into(), &state.config, &state.database)
             .await
