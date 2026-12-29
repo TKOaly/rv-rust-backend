@@ -54,21 +54,21 @@ async fn set_unknown_key_405() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn set_value_is_returned_and_persisted() {
     let app = TestApp::new().await;
     let res = app
         .patch(KEY)
         .auth(Auth::AdminTerminal)
-        .json(json!({"value": 0.25}))
+        .json(json!({"value": "0.25"}))
         .send()
         .await;
     res.assert_status(200);
-    assert_eq!(res.body["preference"]["value"].as_f64().unwrap(), 0.25);
+
+    assert_eq!(res.body["preference"]["value"], "0.25");
 
     let after = app.get(KEY).auth(Auth::AdminTerminal).send().await;
     after.assert_status(200);
-    assert_eq!(after.body["preference"]["value"].as_f64().unwrap(), 0.25);
+    assert_eq!(after.body["preference"]["value"], "0.25");
 }
 
 #[tokio::test]

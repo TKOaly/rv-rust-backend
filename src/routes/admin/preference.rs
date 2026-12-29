@@ -1,17 +1,23 @@
 use axum::{
-    Extension, Json, Router,
+    Extension, Json, Router, body,
     extract::{Path, State},
     response::IntoResponse,
-    routing::get,
+    routing::{get, patch},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     db::{self, preference::Preference},
     error::{AppError, Result},
+    extractors::AppJson,
     middleware::auth::AuthUser,
     state::AppState,
 };
+
+#[derive(Deserialize)]
+struct ModifyPreferenceRequest {
+    value: String,
+}
 
 #[derive(Serialize)]
 struct PreferenceResponse {
@@ -27,6 +33,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(get_preferences))
         .route("/{key}", get(get_preference_by_key))
+        .route("/{key}", patch(modify_preference))
 }
 
 async fn get_preferences(
@@ -60,4 +67,30 @@ async fn get_preference_by_key(
         key
     );
     Ok(Json(PreferenceResponse { preference }))
+}
+
+async fn modify_preference(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+    Path(key): Path<String>,
+    body: AppJson<ModifyPreferenceRequest>,
+) -> Result<Json<PreferenceResponse>> {
+    let old_preference = db::preference::find_preference_by_key(&key, &state.database)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Preference does not exist".to_string()))?;
+
+    let new_preference =
+        db::preference::update_reference(&key, &body.value, &state.database).await?;
+
+    tracing::info!(
+        "User with id {} changed preference '{}' from value '{}' to '{}' as admin",
+        auth.user_id,
+        old_preference.key,
+        old_preference.value,
+        new_preference.value
+    );
+
+    Ok(Json(PreferenceResponse {
+        preference: new_preference,
+    }))
 }
