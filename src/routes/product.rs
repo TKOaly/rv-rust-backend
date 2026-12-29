@@ -47,13 +47,17 @@ struct PurchaseResponse {
     purchases: Vec<PurchaseEvent>,
 }
 
-pub fn routes() -> Router<AppState> {
+pub fn protected_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(get_products))
-        .route("/search", get(search))
+        .route("/search", post(search))
         .route("/{barcode}", get(get_product_by_barcode))
         .route("/{barcode}/return", post(return_product))
         .route("/{barcode}/purchase", post(purchase_product))
+}
+
+pub fn public_routes() -> Router<AppState> {
+    Router::new().route("/publicSearch", post(public_search))
 }
 
 async fn search(
@@ -70,7 +74,23 @@ async fn search(
             );
             Ok(Json(ProductsResponse { products }))
         }
-        Err(e) => Err(e),
+        Err(e) => Err(AppError::Internal(anyhow::anyhow!(e))),
+    }
+}
+
+async fn public_search(
+    State(state): State<AppState>,
+    body: AppJson<SearchRequest>,
+) -> impl IntoResponse {
+    match db::product::search_products(&body.query, &state.database).await {
+        Ok(products) => {
+            tracing::info!(
+                "Anonymous user searched for products with query: {}",
+                body.query
+            );
+            Ok(Json(ProductsResponse { products }))
+        }
+        Err(e) => Err(AppError::Internal(anyhow::anyhow!(e))),
     }
 }
 

@@ -1,8 +1,10 @@
 use chrono::{DateTime, FixedOffset, Utc};
 use sea_orm::{
-    ActiveModelTrait, ActiveValue::Set, ColumnTrait, Condition, DatabaseConnection, EntityTrait,
-    FromQueryResult, ModelTrait, QueryFilter, QueryOrder, QuerySelect, QueryTrait,
-    TransactionTrait,
+    ActiveModelTrait,
+    ActiveValue::Set,
+    ColumnTrait, Condition, DatabaseConnection, EntityTrait, FromQueryResult, ModelTrait,
+    QueryFilter, QueryOrder, QuerySelect, QueryTrait, TransactionTrait,
+    sea_query::{Expr, extension::postgres::PgExpr},
 };
 use serde::Serialize;
 
@@ -86,8 +88,8 @@ pub async fn search_products(query: &str, db: &DatabaseConnection) -> Result<Vec
         .filter(
             Condition::all().add(price::Column::Endtime.is_null()).add(
                 Condition::any()
-                    .add(rvitem::Column::Descr.contains(&like))
-                    .add(price::Column::Barcode.contains(&like)),
+                    .add(rvitem::Column::Descr.ilike(&like))
+                    .add(price::Column::Barcode.ilike(&like)),
             ),
         )
         .into_model::<ProductRow>()

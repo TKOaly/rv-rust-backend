@@ -62,7 +62,6 @@ async fn purchase_history_len(app: &TestApp) -> usize {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn search_matches() {
     let app = TestApp::new().await;
     let cases = [
@@ -78,7 +77,6 @@ async fn search_matches() {
 }
 
 #[tokio::test]
-#[ignore = "feature not implemented yet"]
 async fn search_invalid_parameters() {
     let app = TestApp::new().await;
     app.post(format!("{BASE}/search"))
@@ -87,6 +85,20 @@ async fn search_invalid_parameters() {
         .send()
         .await
         .assert_error(400, "bad_request");
+}
+
+#[tokio::test]
+async fn search_accessible_in_rv_terminal_no_login() {
+    let app = TestApp::new().await;
+    let res = app
+        .post(format!("{BASE}/publicSearch"))
+        .header("Rv-Terminal-Secret", rv_terminal_secret())
+        .json(json!({"query": "6415600026994"}))
+        .send()
+        .await;
+
+    res.assert_status(200);
+    assert_eq!(res.array("products").len(), 1);
 }
 
 #[tokio::test]

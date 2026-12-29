@@ -42,7 +42,7 @@ pub async fn build_router(state: AppState) -> Router {
         .nest("/api/v1/user", user::protected_routes())
         .nest("/api/v1/user/depositHistory", history::deposit::routes())
         .nest("/api/v1/user/purchaseHistory", history::purchase::routes())
-        .nest("/api/v1/products", product::routes())
+        .nest("/api/v1/products", product::protected_routes())
         .nest("/api/v1/categories", category::routes())
         .nest("/api/v1/email", email::routes())
         .route_layer(middleware::from_fn_with_state(
@@ -61,6 +61,7 @@ pub async fn build_router(state: AppState) -> Router {
     let rv_terminal_public = Router::new()
         .nest("/api/v1/statistics", statistics::routes())
         .nest("/api/v1/register", register::routes())
+        .nest("/api/v1/products", product::public_routes())
         .layer(middleware::from_fn_with_state(
             state.clone(),
             require_rv_terminal_secret,
