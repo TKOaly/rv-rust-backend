@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     db::entities::{prelude::Prodgroup, prodgroup},
-    error::Result,
+    error::{AppError, Result},
 };
 
 #[derive(Debug, Serialize, Deserialize, FromQueryResult)]
@@ -51,6 +51,30 @@ pub async fn insert_category(category: Category, db: &DatabaseConnection) -> Res
     };
 
     let category = new_category.insert(db).await?;
+
+    Ok(Category {
+        id: category.pgrpid,
+        description: category.descr,
+    })
+}
+
+pub async fn update_category(
+    category_id: i32,
+    description: &str,
+    db: &DatabaseConnection,
+) -> Result<Category> {
+    let category = Prodgroup::find_by_id(category_id).one(db).await?;
+
+    let mut category: prodgroup::ActiveModel = match category {
+        Some(c) => c.into(),
+        None => {
+            tracing::error!("Cannot find category by id {category_id} from database");
+            return Err(AppError::NotFound("Category does not exist".to_string()));
+        }
+    };
+
+    category.descr = Set(description.to_string());
+    let category = category.update(db).await?;
 
     Ok(Category {
         id: category.pgrpid,

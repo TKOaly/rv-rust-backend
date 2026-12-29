@@ -3,7 +3,7 @@ use axum::{
     extract::{Path, State},
     http::StatusCode,
     response::IntoResponse,
-    routing::{get, post},
+    routing::{get, patch, post},
 };
 use serde::{Deserialize, Serialize};
 
@@ -25,11 +25,17 @@ struct CategoriesResponse {
     categories: Vec<Category>,
 }
 
+#[derive(Deserialize)]
+struct CategoryUpdateRequest {
+    description: String,
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(get_categories))
         .route("/", post(create_category))
         .route("/{category_id}", get(get_category))
+        .route("/{category_id}", patch(modify_category))
 }
 
 async fn get_categories(
@@ -74,5 +80,34 @@ async fn get_category(
         .ok_or_else(|| AppError::NotFound("Category does not exist".to_string()))?;
 
     tracing::info!("User with id {} fetched category as admin", auth.user_id);
+    Ok(Json(CategoryResponse { category }))
+}
+
+async fn modify_category(
+    State(state): State<AppState>,
+    Extension(auth): Extension<AuthUser>,
+    Path(category_id): Path<i32>,
+    body: AppJson<CategoryUpdateRequest>,
+) -> Result<Json<CategoryResponse>> {
+    let _ = db::category::find_category_by_id(category_id, &state.database)
+        .await?
+        .ok_or_else(|| {
+            tracing::warn!(
+                "User with id {} tried to modify data of unknown category {} as admin",
+                auth.user_id,
+                category_id
+            );
+            AppError::NotFound("Category does not exist".to_string())
+        })?;
+
+    let category = db::category::update_category(category_id, &body.description, &state.database).await?;
+
+    tracing::info!(
+        "User with id {} modified category data of category {} to {{description: {}}}",
+        auth.user_id,
+        category.id,
+        category.description
+    );
+
     Ok(Json(CategoryResponse { category }))
 }

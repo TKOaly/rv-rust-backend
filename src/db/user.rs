@@ -10,7 +10,6 @@ use crate::{
     },
     error::{AppError, Result},
 };
-use anyhow::anyhow;
 use bcrypt;
 use chrono::{DateTime, Duration, Utc};
 use rand::RngExt;
