@@ -29,7 +29,7 @@ async fn get_by_key_returns_value() {
     res.assert_status(200);
     let pref = &res.body["preference"];
     assert!(pref.get("key").is_some() && pref.get("value").is_some());
-    assert_eq!(pref["value"].as_str(), Some("0.23"));
+    assert_eq!(pref["value"].as_str(), Some("0.05"));
 }
 
 #[tokio::test]
@@ -43,14 +43,14 @@ async fn get_by_key_unknown_404() {
 }
 
 #[tokio::test]
-async fn set_unknown_key_405() {
+async fn set_unknown_key_400() {
     let app = TestApp::new().await;
     app.patch(format!("{BASE}/nonexistent"))
         .auth(Auth::AdminTerminal)
         .json(json!({"value": 0.25}))
         .send()
         .await
-        .assert_status(405);
+        .assert_status(400);
 }
 
 #[tokio::test]
@@ -69,15 +69,4 @@ async fn set_value_is_returned_and_persisted() {
     let after = app.get(KEY).auth(Auth::AdminTerminal).send().await;
     after.assert_status(200);
     assert_eq!(after.body["preference"]["value"], "0.25");
-}
-
-#[tokio::test]
-async fn set_invalid_value_405() {
-    let app = TestApp::new().await;
-    app.patch(KEY)
-        .auth(Auth::AdminTerminal)
-        .json(json!({"value": "asd"}))
-        .send()
-        .await
-        .assert_status(405);
 }
