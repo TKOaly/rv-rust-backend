@@ -9,6 +9,7 @@ services:
       - .env
     environment:
       ENVIRONMENT: Production
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     ports:
       - "127.0.0.1:4040:4040"
     depends_on:
@@ -46,6 +47,7 @@ services:
       - .env
     environment:
       ENVIRONMENT: Production
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     depends_on:
       db:
         condition: service_healthy
@@ -60,6 +62,7 @@ services:
       - .env
     environment:
       ENVIRONMENT: Development
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     depends_on:
       migration:
         condition: service_completed_successfully
