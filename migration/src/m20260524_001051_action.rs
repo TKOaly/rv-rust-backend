@@ -37,6 +37,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum Action {
+    #[sea_orm(iden = "ACTION")]
     Table,
     Actionid,
     Action,

@@ -25,7 +25,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_preferences_key")
+                    .name("IDX_PREFERENCES_KEY")
                     .table(Preferences::Table)
                     .col(Preferences::Key)
                     .to_owned(),
@@ -52,6 +52,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum Preferences {
+    #[sea_orm(iden = "PREFERENCES")]
     Table,
     Key,
     Value,

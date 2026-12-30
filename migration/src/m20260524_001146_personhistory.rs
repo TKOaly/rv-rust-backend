@@ -55,7 +55,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_personhist_time")
+                    .name("IDX_PERSONHIST_TIME")
                     .table(Personhist::Table)
                     .col(Personhist::Time)
                     .to_owned(),
@@ -82,6 +82,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum Personhist {
+    #[sea_orm(iden = "PERSONHIST")]
     Table,
     Pershistid,
     Time,
@@ -94,18 +95,21 @@ pub enum Personhist {
 
 #[derive(DeriveIden)]
 enum Action {
+    #[sea_orm(iden = "ACTION")]
     Table,
     Actionid,
 }
 
 #[derive(DeriveIden)]
 enum Rvperson {
+    #[sea_orm(iden = "RVPERSON")]
     Table,
     Userid,
 }
 
 #[derive(DeriveIden)]
 enum Saldohistory {
+    #[sea_orm(iden = "SALDOHISTORY")]
     Table,
     Saldhistid,
 }

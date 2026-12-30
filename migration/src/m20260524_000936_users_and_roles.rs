@@ -75,7 +75,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rvperson_name")
+                    .name("IDX_RVPERSON_NAME")
                     .table(Rvperson::Table)
                     .col(Rvperson::Name)
                     .to_owned(),
@@ -85,7 +85,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("uq_rvperson_name")
+                    .name("UQ_RVPERSON_NAME")
                     .table(Rvperson::Table)
                     .col(Rvperson::Name)
                     .unique()
@@ -96,7 +96,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("uq_rvperson_univident")
+                    .name("UQ_RVPERSON_UNIVIDENT")
                     .table(Rvperson::Table)
                     .col(Rvperson::Univident)
                     .unique()
@@ -107,7 +107,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("uq_rvperson_rfid")
+                    .name("UQ_RVPERSON_RFID")
                     .table(Rvperson::Table)
                     .col(Rvperson::Rfid)
                     .unique()
@@ -135,6 +135,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum Role {
+    #[sea_orm(iden = "ROLE")]
     Table,
     Roleid,
     Role,
@@ -142,6 +143,7 @@ pub enum Role {
 
 #[derive(DeriveIden)]
 pub enum Rvperson {
+    #[sea_orm(iden = "RVPERSON")]
     Table,
     Userid,
     Createdate,

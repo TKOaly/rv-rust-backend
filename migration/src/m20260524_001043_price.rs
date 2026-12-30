@@ -51,7 +51,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_price_barcode")
+                    .name("IDX_PRICE_BARCODE")
                     .table(Price::Table)
                     .col(Price::Barcode)
                     .to_owned(),
@@ -61,7 +61,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_price_starttime")
+                    .name("IDX_PRICE_STARTTIME")
                     .table(Price::Table)
                     .col(Price::Starttime)
                     .to_owned(),
@@ -71,7 +71,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_price_endtime")
+                    .name("IDX_PRICE_ENDTIME")
                     .table(Price::Table)
                     .col(Price::Endtime)
                     .to_owned(),
@@ -93,6 +93,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum Price {
+    #[sea_orm(iden = "PRICE")]
     Table,
     Priceid,
     Barcode,
@@ -107,13 +108,14 @@ pub enum Price {
 
 #[derive(DeriveIden)]
 enum RvitemAll {
-    #[sea_orm(iden = "rvitem_all")]
+    #[sea_orm(iden = "RVITEM_ALL")]
     Table,
     Itemid,
 }
 
 #[derive(DeriveIden)]
 enum Rvperson {
+    #[sea_orm(iden = "RVPERSON")]
     Table,
     Userid,
 }

@@ -68,20 +68,19 @@ pub(crate) fn string_to_time(s: &str) -> DateTime<Utc> {
 
 async fn reset_id_sequences(db: &DatabaseTransaction) -> Result<(), DbErr> {
     const SERIAL_COLUMNS: [(&str, &str); 9] = [
-        ("role", "roleid"),
-        ("prodgroup", "pgrpid"),
-        ("action", "actionid"),
-        ("rvperson", "userid"),
-        ("rvitem", "itemid"),
-        ("price", "priceid"),
-        ("saldohistory", "saldhistid"),
-        ("itemhistory", "itemhistid"),
-        ("personhist", "pershistid"),
+        ("ROLE", "roleid"),
+        ("PRODGROUP_ALL", "pgrpid"),
+        ("ACTION", "actionid"),
+        ("RVPERSON", "userid"),
+        ("RVITEM_ALL", "itemid"),
+        ("PRICE", "priceid"),
+        ("SALDOHISTORY", "saldhistid"),
+        ("ITEMHISTORY", "itemhistid"),
+        ("PERSONHIST", "pershistid"),
     ];
     for (table, column) in SERIAL_COLUMNS {
         db.execute_unprepared(&format!(
-            "SELECT setval(pg_get_serial_sequence('{table}', '{column}'), \
-             (SELECT COALESCE(MAX({column}), 1) FROM {table}))"
+            r#"SELECT setval(pg_get_serial_sequence('"{table}"', '{column}'), COALESCE(MAX({column}), 0) + 1, false) FROM "{table}""#
         ))
         .await?;
     }

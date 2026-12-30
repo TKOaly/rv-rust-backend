@@ -26,7 +26,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rvbox_itembarcode")
+                    .name("IDX_RVBOX_ITEMBARCODE")
                     .table(Rvbox::Table)
                     .col(Rvbox::Itembarcode)
                     .to_owned(),
@@ -77,7 +77,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_boxhistory_itemid")
+                    .name("IDX_BOXHISTORY_ITEMID")
                     .table(Boxhistory::Table)
                     .col(Boxhistory::Itemid)
                     .to_owned(),
@@ -87,7 +87,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_boxhistory_userid")
+                    .name("IDX_BOXHISTORY_USERID")
                     .table(Boxhistory::Table)
                     .col(Boxhistory::Userid)
                     .to_owned(),
@@ -117,6 +117,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum Rvbox {
+    #[sea_orm(iden = "RVBOX")]
     Table,
     Barcode,
     Itembarcode,
@@ -125,6 +126,7 @@ pub enum Rvbox {
 
 #[derive(DeriveIden)]
 pub enum Boxhistory {
+    #[sea_orm(iden = "BOXHISTORY")]
     Table,
     BoxhistoryId,
     Time,
@@ -137,19 +139,21 @@ pub enum Boxhistory {
 
 #[derive(DeriveIden)]
 enum RvitemAll {
-    #[sea_orm(iden = "rvitem_all")]
+    #[sea_orm(iden = "RVITEM_ALL")]
     Table,
     Itemid,
 }
 
 #[derive(DeriveIden)]
 enum Rvperson {
+    #[sea_orm(iden = "RVPERSON")]
     Table,
     Userid,
 }
 
 #[derive(DeriveIden)]
 enum Action {
+    #[sea_orm(iden = "ACTION")]
     Table,
     Actionid,
 }

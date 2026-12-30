@@ -1,7 +1,7 @@
 use sea_orm::entity::prelude::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
-#[sea_orm(table_name = "rvitem_all")]
+#[sea_orm(table_name = "RVITEM_ALL")]
 pub struct Model {
     #[sea_orm(primary_key)]
     pub itemid: i32,

@@ -56,6 +56,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum Temppassword {
+    #[sea_orm(iden = "TEMPPASSWORD")]
     Table,
     Userid,
     TempPassword,
@@ -64,6 +65,7 @@ pub enum Temppassword {
 
 #[derive(DeriveIden)]
 enum Rvperson {
+    #[sea_orm(iden = "RVPERSON")]
     Table,
     Userid,
 }

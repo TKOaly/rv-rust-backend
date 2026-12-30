@@ -36,7 +36,7 @@ impl MigrationTrait for Migration {
             .await?;
 
         db.execute_unprepared(
-            "CREATE VIEW prodgroup AS SELECT * FROM prodgroup_all WHERE deleted IS FALSE",
+            r#"CREATE VIEW "PRODGROUP" AS SELECT * FROM "PRODGROUP_ALL" WHERE deleted IS FALSE"#,
         )
         .await?;
 
@@ -70,7 +70,7 @@ impl MigrationTrait for Migration {
             .await?;
 
         db.execute_unprepared(
-            "CREATE VIEW rvitem AS SELECT * FROM rvitem_all WHERE deleted IS FALSE",
+            r#"CREATE VIEW "RVITEM" AS SELECT * FROM "RVITEM_ALL" WHERE deleted IS FALSE"#,
         )
         .await?;
 
@@ -80,8 +80,9 @@ impl MigrationTrait for Migration {
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         if std::env::var("ENVIRONMENT").unwrap() != "Production" {
             let db = manager.get_connection();
-            db.execute_unprepared("DROP VIEW IF EXISTS rvitem").await?;
-            db.execute_unprepared("DROP VIEW IF EXISTS prodgroup")
+            db.execute_unprepared(r#"DROP VIEW IF EXISTS "RVITEM""#)
+                .await?;
+            db.execute_unprepared(r#"DROP VIEW IF EXISTS "PRODGROUP""#)
                 .await?;
 
             manager
@@ -104,7 +105,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum ProdgroupAll {
-    #[sea_orm(iden = "prodgroup_all")]
+    #[sea_orm(iden = "PRODGROUP_ALL")]
     Table,
     Pgrpid,
     Descr,
@@ -113,7 +114,7 @@ pub enum ProdgroupAll {
 
 #[derive(DeriveIden)]
 pub enum RvitemAll {
-    #[sea_orm(iden = "rvitem_all")]
+    #[sea_orm(iden = "RVITEM_ALL")]
     Table,
     Itemid,
     Pgrpid,

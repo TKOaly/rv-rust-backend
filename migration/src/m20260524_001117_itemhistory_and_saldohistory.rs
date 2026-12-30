@@ -42,7 +42,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_saldohistory_time")
+                    .name("IDX_SALDOHISTORY_TIME")
                     .table(Saldohistory::Table)
                     .col(Saldohistory::Time)
                     .to_owned(),
@@ -52,7 +52,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_saldohistory_saldo")
+                    .name("IDX_SALDOHISTORY_SALDO")
                     .table(Saldohistory::Table)
                     .col(Saldohistory::Saldo)
                     .to_owned(),
@@ -131,7 +131,7 @@ impl MigrationTrait for Migration {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_itemhistory_time")
+                    .name("IDX_ITEMHISTORY_TIME")
                     .table(Itemhistory::Table)
                     .col(Itemhistory::Time)
                     .to_owned(),
@@ -166,6 +166,7 @@ impl MigrationTrait for Migration {
 
 #[derive(DeriveIden)]
 pub enum Itemhistory {
+    #[sea_orm(iden = "ITEMHISTORY")]
     Table,
     Itemhistid,
     Time,
@@ -181,6 +182,7 @@ pub enum Itemhistory {
 
 #[derive(DeriveIden)]
 pub enum Saldohistory {
+    #[sea_orm(iden = "SALDOHISTORY")]
     Table,
     Saldhistid,
     Userid,
@@ -191,25 +193,28 @@ pub enum Saldohistory {
 
 #[derive(DeriveIden)]
 enum Action {
+    #[sea_orm(iden = "ACTION")]
     Table,
     Actionid,
 }
 
 #[derive(DeriveIden)]
 enum RvitemAll {
-    #[sea_orm(iden = "rvitem_all")]
+    #[sea_orm(iden = "RVITEM_ALL")]
     Table,
     Itemid,
 }
 
 #[derive(DeriveIden)]
 enum Rvperson {
+    #[sea_orm(iden = "RVPERSON")]
     Table,
     Userid,
 }
 
 #[derive(DeriveIden)]
 enum Price {
+    #[sea_orm(iden = "PRICE")]
     Table,
     Priceid,
 }
