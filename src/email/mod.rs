@@ -11,6 +11,7 @@ use std::{fs, path::Path};
 pub async fn send_temp_password(
     user: &User,
     temp_password: &str,
+    email_adders: &str,
     mailer: &AsyncSmtpTransport<Tokio1Executor>,
 ) -> Result<Response> {
     let first_name = user
@@ -32,7 +33,7 @@ pub async fn send_temp_password(
     let html_body = render_template(html_template_path, &data)?;
 
     let email = Message::builder()
-        .from("TKO-äly RV <noreply@tko-aly.fi>".parse()?)
+        .from(email_addres.parse()?)
         .to(user.email.parse()?)
         .subject("Temporary RV password")
         .multipart(MultiPart::alternative_plain_html(text_body, html_body))?;

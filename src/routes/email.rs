@@ -28,7 +28,7 @@ async fn generate_temp_password(
 
     tracing::info!("Temporary password generated for user {}", user.username);
 
-    let smtp_response = email::send_temp_password(&user, &temp_password, mailer).await?;
+    let smtp_response = email::send_temp_password(&user, &temp_password, &state.config.email_adders, mailer).await?;
 
     if !smtp_response.is_positive() {
         return Err(AppError::Internal(anyhow::anyhow!(

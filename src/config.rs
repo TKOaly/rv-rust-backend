@@ -10,6 +10,7 @@ pub struct AppConfig {
     pub rfid_salt: [u8; 16],
     pub smtp_host: String,
     pub smtp_port: u16,
+    pub email_adders: String,
 }
 
 impl AppConfig {
@@ -43,6 +44,8 @@ impl AppConfig {
                 .ok()
                 .and_then(|p| p.parse().ok())
                 .unwrap_or(25),
+            email_adders: std::env::var("EMAIL_ADDERS")
+                .unwrap_or_else(|_| r#""TKO-äly RV" <noreply@tko-aly.fi>"#.to_string()),
         }
     }
 }
